@@ -1,0 +1,702 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  ArrowLeft,
+  Clock,
+  Film,
+  Mic2,
+  Music,
+  Music2,
+  PlayCircle,
+  Search,
+  X,
+  Youtube,
+} from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useMemo, useState } from "react";
+import type { Song } from "../backend";
+import { SongStyle } from "../backend";
+import { useGetAllSongs } from "../hooks/useQueries";
+
+const PLACEHOLDER_ID = "dQw4w9WgXcQ";
+
+function isValidYouTubeId(id: string): boolean {
+  return id.length > 0 && id !== PLACEHOLDER_ID;
+}
+
+const STYLE_LABELS: Record<string, string> = {
+  bihu: "Bihu",
+  romantic: "Romantic",
+  modern: "Modern",
+  folk: "Folk",
+  devotional: "Devotional",
+  patriotic: "Patriotic",
+  sad: "Sad",
+  dance: "Dance",
+  classical: "Classical",
+  children: "Children",
+};
+
+const STYLE_COLORS: Record<
+  string,
+  { bg: string; text: string; border: string }
+> = {
+  bihu: {
+    bg: "rgba(212,175,55,0.2)",
+    text: "#D4AF37",
+    border: "rgba(212,175,55,0.4)",
+  },
+  romantic: {
+    bg: "rgba(236,72,153,0.18)",
+    text: "#F472B6",
+    border: "rgba(236,72,153,0.3)",
+  },
+  modern: {
+    bg: "rgba(99,102,241,0.18)",
+    text: "#A5B4FC",
+    border: "rgba(99,102,241,0.3)",
+  },
+  folk: {
+    bg: "rgba(34,197,94,0.15)",
+    text: "#4ADE80",
+    border: "rgba(34,197,94,0.3)",
+  },
+  devotional: {
+    bg: "rgba(251,146,60,0.18)",
+    text: "#FD9926",
+    border: "rgba(251,146,60,0.3)",
+  },
+  patriotic: {
+    bg: "rgba(239,68,68,0.18)",
+    text: "#FCA5A5",
+    border: "rgba(239,68,68,0.3)",
+  },
+  sad: {
+    bg: "rgba(148,163,184,0.18)",
+    text: "#94A3B8",
+    border: "rgba(148,163,184,0.3)",
+  },
+  dance: {
+    bg: "rgba(232,121,249,0.18)",
+    text: "#E879F9",
+    border: "rgba(232,121,249,0.3)",
+  },
+  classical: {
+    bg: "rgba(212,175,55,0.12)",
+    text: "#B8953F",
+    border: "rgba(212,175,55,0.25)",
+  },
+  children: {
+    bg: "rgba(52,211,153,0.18)",
+    text: "#34D399",
+    border: "rgba(52,211,153,0.3)",
+  },
+};
+
+const LANG_COLORS: Record<string, { bg: string; text: string }> = {
+  assamese: { bg: "rgba(212,175,55,0.12)", text: "#D4AF37" },
+  hindi: { bg: "rgba(99,102,241,0.15)", text: "#A5B4FC" },
+  bengali: { bg: "rgba(236,72,153,0.12)", text: "#F472B6" },
+  bodo: { bg: "rgba(34,197,94,0.12)", text: "#4ADE80" },
+  nepali: { bg: "rgba(251,146,60,0.12)", text: "#FD9926" },
+  mixed: { bg: "rgba(148,163,184,0.12)", text: "#94A3B8" },
+};
+
+interface SongCardProps {
+  song: Song;
+  index: number;
+  onClick: () => void;
+}
+
+function SongCard({ song, index, onClick }: SongCardProps) {
+  const styleColor = STYLE_COLORS[song.style] ?? STYLE_COLORS.bihu;
+  const langColor = LANG_COLORS[song.language] ?? LANG_COLORS.assamese;
+  const hasVideo = isValidYouTubeId(song.youtubeId);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.96 }}
+      transition={{ duration: 0.25, delay: Math.min(index * 0.03, 0.3) }}
+      data-ocid={`zubeen.songs.card.${index + 1}`}
+      onClick={onClick}
+      className="group relative cursor-pointer rounded-xl border transition-all duration-200 overflow-hidden"
+      style={{
+        background: "linear-gradient(135deg, #1A1206 0%, #0F0B00 100%)",
+        borderColor: "rgba(212,175,55,0.15)",
+      }}
+      onMouseEnter={(e) => {
+        (e.currentTarget as HTMLDivElement).style.borderColor =
+          "rgba(212,175,55,0.5)";
+        (e.currentTarget as HTMLDivElement).style.boxShadow =
+          "0 4px 24px rgba(212,175,55,0.1)";
+      }}
+      onMouseLeave={(e) => {
+        (e.currentTarget as HTMLDivElement).style.borderColor =
+          "rgba(212,175,55,0.15)";
+        (e.currentTarget as HTMLDivElement).style.boxShadow = "none";
+      }}
+    >
+      <div
+        className="absolute top-0 left-0 right-0 h-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+        style={{
+          background:
+            "linear-gradient(90deg, transparent, #D4AF37, transparent)",
+        }}
+      />
+      <div className="p-4 flex items-start gap-3">
+        <div
+          className="flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center mt-0.5"
+          style={{
+            background: styleColor.bg,
+            border: `1px solid ${styleColor.border}`,
+          }}
+        >
+          <Music2 size={16} style={{ color: styleColor.text }} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start justify-between gap-2">
+            <h3
+              className="font-bold text-sm leading-tight line-clamp-2 group-hover:text-yellow-300 transition-colors"
+              style={{ color: "#F0E0A0" }}
+            >
+              {song.title}
+            </h3>
+            <div
+              className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+              style={{
+                background: "rgba(212,175,55,0.2)",
+                border: "1px solid rgba(212,175,55,0.4)",
+              }}
+            >
+              <PlayCircle size={14} style={{ color: "#D4AF37" }} />
+            </div>
+          </div>
+          <p className="text-xs mt-1 truncate" style={{ color: "#8B7355" }}>
+            {song.album}
+          </p>
+          <div className="flex flex-wrap items-center gap-1.5 mt-2">
+            <span
+              className="text-xs px-1.5 py-0.5 rounded"
+              style={{ background: "rgba(255,255,255,0.06)", color: "#6B5B3A" }}
+            >
+              {song.year.toString()}
+            </span>
+            <span
+              className="text-xs px-1.5 py-0.5 rounded-full"
+              style={{
+                background: styleColor.bg,
+                color: styleColor.text,
+                border: `1px solid ${styleColor.border}`,
+              }}
+            >
+              {STYLE_LABELS[song.style] ?? song.style}
+            </span>
+            <span
+              className="text-xs px-1.5 py-0.5 rounded-full"
+              style={{ background: langColor.bg, color: langColor.text }}
+            >
+              {song.language.charAt(0).toUpperCase() + song.language.slice(1)}
+            </span>
+            <span
+              className="text-xs flex items-center gap-0.5"
+              style={{ color: "#5B4C2A" }}
+            >
+              <Clock size={10} />
+              {song.duration}
+            </span>
+            {hasVideo && (
+              <span
+                className="text-xs px-1.5 py-0.5 rounded-full flex items-center gap-1"
+                style={{
+                  background: "rgba(255,0,0,0.12)",
+                  color: "#FF6B6B",
+                  border: "1px solid rgba(255,0,0,0.2)",
+                }}
+              >
+                <Youtube size={9} /> Video
+              </span>
+            )}
+          </div>
+          {song.movie && (
+            <div className="flex items-center gap-1 mt-1.5">
+              <Film size={10} style={{ color: "#6B5B3A" }} />
+              <span className="text-xs truncate" style={{ color: "#6B5B3A" }}>
+                {song.movie}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+interface SongPopupProps {
+  song: Song | null;
+  open: boolean;
+  onClose: () => void;
+}
+
+function SongPopup({ song, open, onClose }: SongPopupProps) {
+  if (!song) return null;
+  const styleColor = STYLE_COLORS[song.style] ?? STYLE_COLORS.bihu;
+  const langColor = LANG_COLORS[song.language] ?? LANG_COLORS.assamese;
+  const hasVideo = isValidYouTubeId(song.youtubeId);
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent
+        data-ocid="zubeen.song.dialog"
+        className="max-w-2xl w-full p-0 overflow-hidden border-0"
+        style={{
+          background: "#0F0B00",
+          border: "1px solid rgba(212,175,55,0.3)",
+          boxShadow:
+            "0 20px 80px rgba(0,0,0,0.8), 0 0 40px rgba(212,175,55,0.08)",
+        }}
+      >
+        <DialogHeader className="px-6 pt-6 pb-0">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center gap-3 flex-1 min-w-0">
+              <div
+                className="w-12 h-12 flex-shrink-0 rounded-xl flex items-center justify-center"
+                style={{
+                  background: styleColor.bg,
+                  border: `1px solid ${styleColor.border}`,
+                }}
+              >
+                <Music size={20} style={{ color: styleColor.text }} />
+              </div>
+              <div className="min-w-0">
+                <DialogTitle
+                  className="text-lg font-bold leading-tight"
+                  style={{ color: "#F0E0A0" }}
+                >
+                  {song.title}
+                </DialogTitle>
+                <p
+                  className="text-sm mt-0.5 truncate"
+                  style={{ color: "#8B7355" }}
+                >
+                  {song.album}
+                  {song.movie ? ` • ${song.movie}` : ""}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              data-ocid="zubeen.song.close_button"
+              onClick={onClose}
+              className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-colors"
+              style={{ color: "#5B4C2A", background: "rgba(255,255,255,0.05)" }}
+            >
+              <X size={14} />
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 mt-4">
+            <span
+              className="text-xs px-2.5 py-1 rounded-full font-medium"
+              style={{
+                background: styleColor.bg,
+                color: styleColor.text,
+                border: `1px solid ${styleColor.border}`,
+              }}
+            >
+              {STYLE_LABELS[song.style] ?? song.style}
+            </span>
+            <span
+              className="text-xs px-2.5 py-1 rounded-full"
+              style={{ background: langColor.bg, color: langColor.text }}
+            >
+              {song.language.charAt(0).toUpperCase() + song.language.slice(1)}
+            </span>
+            <span
+              className="text-xs px-2.5 py-1 rounded flex items-center gap-1"
+              style={{ background: "rgba(255,255,255,0.06)", color: "#8B7355" }}
+            >
+              <Clock size={11} /> {song.duration}
+            </span>
+            <span
+              className="text-xs px-2.5 py-1 rounded"
+              style={{ background: "rgba(255,255,255,0.06)", color: "#6B5B3A" }}
+            >
+              {song.year.toString()}
+            </span>
+            {song.movie && (
+              <span
+                className="text-xs px-2.5 py-1 rounded flex items-center gap-1"
+                style={{
+                  background: "rgba(255,255,255,0.06)",
+                  color: "#8B7355",
+                }}
+              >
+                <Film size={11} /> {song.movie}
+              </span>
+            )}
+          </div>
+        </DialogHeader>
+        <div className="px-6 py-5">
+          {hasVideo ? (
+            <div
+              className="relative rounded-xl overflow-hidden"
+              style={{
+                paddingBottom: "56.25%",
+                height: 0,
+                background: "#000",
+                border: "1px solid rgba(212,175,55,0.2)",
+              }}
+            >
+              <iframe
+                src={`https://www.youtube.com/embed/${song.youtubeId}?autoplay=1&rel=0`}
+                title={song.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: "100%",
+                  height: "100%",
+                  border: "none",
+                }}
+              />
+            </div>
+          ) : (
+            <div
+              data-ocid="zubeen.song.preview.empty_state"
+              className="rounded-xl flex flex-col items-center justify-center py-12"
+              style={{
+                background: "rgba(212,175,55,0.05)",
+                border: "1px dashed rgba(212,175,55,0.2)",
+              }}
+            >
+              <div
+                className="w-16 h-16 rounded-full flex items-center justify-center mb-4"
+                style={{ background: "rgba(212,175,55,0.1)" }}
+              >
+                <Music size={28} style={{ color: "#D4AF37" }} />
+              </div>
+              <p className="text-sm font-medium" style={{ color: "#D4AF37" }}>
+                🎵 Preview not available for this song
+              </p>
+              <p className="text-xs mt-1" style={{ color: "#5B4C2A" }}>
+                YouTube link not yet added for this track
+              </p>
+              <p className="text-xs mt-3" style={{ color: "#3A3020" }}>
+                Admin can add the YouTube ID via the Admin Panel
+              </p>
+            </div>
+          )}
+        </div>
+        {hasVideo && (
+          <div className="px-6 pb-5">
+            <a
+              href={`https://www.youtube.com/watch?v=${song.youtubeId}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs flex items-center gap-1.5 hover:underline"
+              style={{ color: "#FF6B6B" }}
+            >
+              <Youtube size={12} /> Watch on YouTube
+            </a>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const TABS = [
+  { value: "all", label: "All Songs", style: null },
+  { value: "bihu", label: "Bihu", style: SongStyle.bihu },
+  { value: "romantic", label: "Romantic", style: SongStyle.romantic },
+  { value: "modern", label: "Modern", style: SongStyle.modern },
+  { value: "folk", label: "Folk", style: SongStyle.folk },
+  { value: "devotional", label: "Devotional", style: SongStyle.devotional },
+  { value: "patriotic", label: "Patriotic", style: SongStyle.patriotic },
+  { value: "sad", label: "Sad", style: SongStyle.sad },
+  { value: "dance", label: "Dance", style: SongStyle.dance },
+  { value: "classical", label: "Classical", style: SongStyle.classical },
+  { value: "children", label: "Children", style: SongStyle.children },
+];
+
+export default function ZubeenGargTribute() {
+  const { data: songs = [] } = useGetAllSongs();
+  const [selectedSong, setSelectedSong] = useState<Song | null>(null);
+  const [popupOpen, setPopupOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [activeTab, setActiveTab] = useState("all");
+
+  const handleCardClick = (song: Song) => {
+    setSelectedSong(song);
+    setPopupOpen(true);
+  };
+
+  const filteredSongs = useMemo(() => {
+    const tab = TABS.find((t) => t.value === activeTab);
+    let list = songs;
+    if (tab?.style) {
+      list = list.filter((s) => s.style === tab.style);
+    }
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      list = list.filter(
+        (s) =>
+          s.title.toLowerCase().includes(q) ||
+          s.album.toLowerCase().includes(q) ||
+          s.movie.toLowerCase().includes(q),
+      );
+    }
+    return list;
+  }, [songs, activeTab, search]);
+
+  return (
+    <div
+      className="min-h-screen"
+      style={{ background: "#0B0E14", color: "#E8D5A0" }}
+    >
+      <header
+        className="sticky top-0 z-40"
+        style={{
+          background: "rgba(11,14,20,0.92)",
+          borderBottom: "1px solid rgba(212,175,55,0.2)",
+          backdropFilter: "blur(12px)",
+        }}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Button
+              data-ocid="zubeen.back.button"
+              variant="ghost"
+              size="sm"
+              onClick={() => window.location.assign("/")}
+              className="gap-1.5 text-sm"
+              style={{ color: "#8B7355" }}
+            >
+              <ArrowLeft size={15} /> Home
+            </Button>
+            <div
+              className="hidden sm:block w-px h-5"
+              style={{ background: "rgba(212,175,55,0.2)" }}
+            />
+            <div className="flex items-center gap-2.5">
+              <div
+                className="w-9 h-9 rounded-xl flex items-center justify-center"
+                style={{
+                  background:
+                    "linear-gradient(135deg, rgba(212,175,55,0.3), rgba(180,120,20,0.2))",
+                  border: "1px solid rgba(212,175,55,0.3)",
+                }}
+              >
+                <Mic2 size={16} style={{ color: "#D4AF37" }} />
+              </div>
+              <div>
+                <h1
+                  className="font-bold text-base leading-tight"
+                  style={{ color: "#D4AF37" }}
+                >
+                  🎵 Zubeen Garg
+                </h1>
+                <p
+                  className="text-[10px] leading-none"
+                  style={{ color: "#5B4C2A" }}
+                >
+                  Voice of Assam
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge
+              style={{
+                background: "rgba(212,175,55,0.12)",
+                color: "#D4AF37",
+                border: "1px solid rgba(212,175,55,0.25)",
+              }}
+            >
+              {songs.length}+ Songs
+            </Badge>
+          </div>
+        </div>
+      </header>
+
+      <div
+        className="relative py-12 px-4 text-center overflow-hidden"
+        style={{
+          background:
+            "radial-gradient(ellipse 80% 60% at 50% 0%, rgba(212,175,55,0.12) 0%, transparent 70%)",
+        }}
+      >
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+        >
+          <div
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full mb-4 text-xs font-medium"
+            style={{
+              background: "rgba(212,175,55,0.1)",
+              border: "1px solid rgba(212,175,55,0.25)",
+              color: "#D4AF37",
+            }}
+          >
+            <Music size={12} /> Tribute to the Golden Voice
+          </div>
+          <h2
+            className="text-3xl sm:text-4xl font-bold mb-3"
+            style={{
+              color: "#D4AF37",
+              textShadow: "0 0 40px rgba(212,175,55,0.3)",
+            }}
+          >
+            Zubeen Garg
+          </h2>
+          <p className="text-sm max-w-lg mx-auto" style={{ color: "#6B5B3A" }}>
+            Explore the vast catalogue of 40,000+ songs by the immortal voice of
+            Assam. Click any song card to play it.
+          </p>
+        </motion.div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-16">
+        <div className="relative max-w-md mb-6">
+          <Search
+            size={15}
+            className="absolute left-3 top-1/2 -translate-y-1/2"
+            style={{ color: "#5B4C2A" }}
+          />
+          <Input
+            data-ocid="zubeen.search.input"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search songs, albums..."
+            className="pl-9 text-sm"
+            style={{
+              background: "rgba(255,255,255,0.04)",
+              borderColor: "rgba(212,175,55,0.2)",
+              color: "#E8D5A0",
+            }}
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              className="absolute right-3 top-1/2 -translate-y-1/2"
+              style={{ color: "#5B4C2A" }}
+            >
+              <X size={14} />
+            </button>
+          )}
+        </div>
+
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => {
+            setActiveTab(v);
+          }}
+        >
+          <div className="overflow-x-auto pb-2 mb-6 -mx-4 px-4">
+            <TabsList
+              data-ocid="zubeen.style.tab"
+              className="h-auto gap-1 p-1 flex w-max"
+              style={{
+                background: "rgba(212,175,55,0.06)",
+                border: "1px solid rgba(212,175,55,0.15)",
+              }}
+            >
+              {TABS.map((tab) => (
+                <TabsTrigger
+                  key={tab.value}
+                  value={tab.value}
+                  data-ocid={`zubeen.${tab.value}.tab`}
+                  className="text-xs px-3 py-1.5 rounded-md whitespace-nowrap data-[state=active]:text-black"
+                  style={{ color: "#8B7355" }}
+                >
+                  {tab.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
+
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-xs" style={{ color: "#5B4C2A" }}>
+              {filteredSongs.length} song{filteredSongs.length !== 1 ? "s" : ""}
+              {search ? ` for "${search}"` : ""}
+            </p>
+          </div>
+
+          {TABS.map((tab) => (
+            <TabsContent key={tab.value} value={tab.value}>
+              {filteredSongs.length === 0 ? (
+                <div
+                  data-ocid="zubeen.songs.empty_state"
+                  className="text-center py-16 rounded-2xl"
+                  style={{ background: "rgba(255,255,255,0.02)" }}
+                >
+                  <Music
+                    size={40}
+                    className="mx-auto mb-3"
+                    style={{ color: "#3A3020" }}
+                  />
+                  <p style={{ color: "#5B4C2A" }}>
+                    No songs found. Try a different search.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                  <AnimatePresence mode="popLayout">
+                    {filteredSongs.map((song, i) => (
+                      <SongCard
+                        key={song.id.toString()}
+                        song={song}
+                        index={i}
+                        onClick={() => handleCardClick(song)}
+                      />
+                    ))}
+                  </AnimatePresence>
+                </div>
+              )}
+            </TabsContent>
+          ))}
+        </Tabs>
+      </div>
+
+      <SongPopup
+        song={selectedSong}
+        open={popupOpen}
+        onClose={() => setPopupOpen(false)}
+      />
+
+      <div
+        className="text-center py-8 px-4"
+        style={{ borderTop: "1px solid rgba(212,175,55,0.1)" }}
+      >
+        <p className="text-xs" style={{ color: "#3A3020" }}>
+          A tribute to the immortal voice of Assam. Showing songs from Zubeen
+          Garg&apos;s vast catalogue of 40,000+ recordings.
+        </p>
+        <p className="text-xs mt-2" style={{ color: "#2A2015" }}>
+          &copy; {new Date().getFullYear()}. Built with love using{" "}
+          <a
+            href={`https://caffeine.ai?utm_source=caffeine-footer&utm_medium=referral&utm_content=${encodeURIComponent(window.location.hostname)}`}
+            target="_blank"
+            rel="noreferrer"
+            style={{ color: "#D4AF37" }}
+          >
+            caffeine.ai
+          </a>
+        </p>
+      </div>
+    </div>
+  );
+}

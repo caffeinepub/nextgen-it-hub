@@ -1,0 +1,423 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type {
+  CartItem,
+  DocumentCard,
+  Job,
+  Product,
+  SiteSettings,
+  Song,
+  UserProfile,
+} from "../backend";
+import {
+  DocumentCategory,
+  JobSector,
+  ProductCategory,
+  SongLanguage,
+  SongStyle,
+  UserRole,
+} from "../backend";
+import {
+  SEED_DOCUMENTS,
+  SEED_JOBS,
+  SEED_PRODUCTS,
+  SEED_SONGS,
+} from "../data/seedData";
+import { useActor } from "./useActor";
+
+export {
+  DocumentCategory,
+  JobSector,
+  ProductCategory,
+  UserRole,
+  SongLanguage,
+  SongStyle,
+};
+export type { Song, SiteSettings };
+
+export function useGetAllProducts() {
+  const { actor, isFetching } = useActor();
+  return useQuery<Product[]>({
+    queryKey: ["products"],
+    queryFn: async () => {
+      if (!actor) return SEED_PRODUCTS;
+      try {
+        const result = await actor.getAllProducts();
+        // Return backend data; fall back to seed only if backend has never had data
+        // Track in sessionStorage to avoid seed override after admin clears all
+        if (result.length > 0) {
+          sessionStorage.setItem("products_seeded", "1");
+          return result;
+        }
+        return sessionStorage.getItem("products_seeded")
+          ? result
+          : SEED_PRODUCTS;
+      } catch (e) {
+        console.error("Failed to fetch products:", e);
+        return SEED_PRODUCTS;
+      }
+    },
+    enabled: !isFetching,
+    placeholderData: SEED_PRODUCTS,
+  });
+}
+
+export function useGetAllJobs() {
+  const { actor, isFetching } = useActor();
+  return useQuery<Job[]>({
+    queryKey: ["jobs"],
+    queryFn: async () => {
+      if (!actor) return SEED_JOBS;
+      try {
+        const result = await actor.getAllJobs();
+        if (result.length > 0) {
+          sessionStorage.setItem("jobs_seeded", "1");
+          return result;
+        }
+        return sessionStorage.getItem("jobs_seeded") ? result : SEED_JOBS;
+      } catch (e) {
+        console.error("Failed to fetch jobs:", e);
+        return SEED_JOBS;
+      }
+    },
+    enabled: !isFetching,
+    placeholderData: SEED_JOBS,
+  });
+}
+
+export function useGetAllDocuments() {
+  const { actor, isFetching } = useActor();
+  return useQuery<DocumentCard[]>({
+    queryKey: ["documents"],
+    queryFn: async () => {
+      if (!actor) return SEED_DOCUMENTS;
+      try {
+        const result = await actor.getAllDocumentCards();
+        if (result.length > 0) {
+          sessionStorage.setItem("docs_seeded", "1");
+          return result;
+        }
+        return sessionStorage.getItem("docs_seeded") ? result : SEED_DOCUMENTS;
+      } catch (e) {
+        console.error("Failed to fetch documents:", e);
+        return SEED_DOCUMENTS;
+      }
+    },
+    enabled: !isFetching,
+    placeholderData: SEED_DOCUMENTS,
+  });
+}
+
+export function useGetAllSongs() {
+  const { actor, isFetching } = useActor();
+  return useQuery<Song[]>({
+    queryKey: ["songs"],
+    queryFn: async () => {
+      if (!actor) return SEED_SONGS;
+      try {
+        const result = await actor.getAllSongs();
+        if (result.length > 0) {
+          sessionStorage.setItem("songs_seeded", "1");
+          return result;
+        }
+        return sessionStorage.getItem("songs_seeded") ? result : SEED_SONGS;
+      } catch (e) {
+        console.error("Failed to fetch songs:", e);
+        return SEED_SONGS;
+      }
+    },
+    enabled: !isFetching,
+    placeholderData: SEED_SONGS,
+  });
+}
+
+export function useGetCart() {
+  const { actor, isFetching } = useActor();
+  return useQuery<CartItem[]>({
+    queryKey: ["cart"],
+    queryFn: async () => {
+      if (!actor) return [];
+      return actor.getCart();
+    },
+    enabled: !isFetching,
+  });
+}
+
+export function useAddToCart() {
+  const { actor } = useActor();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      productId,
+      quantity,
+    }: { productId: bigint; quantity: bigint }) => {
+      if (!actor) throw new Error("Not connected");
+      return actor.addToCart(productId, quantity);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["cart"] }),
+  });
+}
+
+export function useRemoveFromCart() {
+  const { actor } = useActor();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (productId: bigint) => {
+      if (!actor) throw new Error("Not connected");
+      return actor.removeFromCart(productId);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["cart"] }),
+  });
+}
+
+export function useClearCart() {
+  const { actor } = useActor();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      if (!actor) throw new Error("Not connected");
+      return actor.clearCart();
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["cart"] }),
+  });
+}
+
+export function useIsAdmin() {
+  const { actor, isFetching } = useActor();
+  return useQuery<boolean>({
+    queryKey: ["isAdmin"],
+    queryFn: async () => {
+      if (!actor) return false;
+      try {
+        return await actor.isCallerAdmin();
+      } catch {
+        return false;
+      }
+    },
+    enabled: !isFetching,
+  });
+}
+
+export function useUserProfile() {
+  const { actor, isFetching } = useActor();
+  return useQuery<UserProfile | null>({
+    queryKey: ["userProfile"],
+    queryFn: async () => {
+      if (!actor) return null;
+      try {
+        return await actor.getCallerUserProfile();
+      } catch {
+        return null;
+      }
+    },
+    enabled: !isFetching,
+  });
+}
+
+export function useAddProduct() {
+  const { actor } = useActor();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (product: Product) => {
+      if (!actor)
+        throw new Error("Backend se connection nahi hai. Page reload karein.");
+      return actor.addProduct(product);
+    },
+    onSuccess: () => {
+      sessionStorage.setItem("products_seeded", "1");
+      qc.invalidateQueries({ queryKey: ["products"] });
+    },
+  });
+}
+
+export function useUpdateProduct() {
+  const { actor } = useActor();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (product: Product) => {
+      if (!actor)
+        throw new Error("Backend se connection nahi hai. Page reload karein.");
+      return actor.updateProduct(product);
+    },
+    onSuccess: () => {
+      sessionStorage.setItem("products_seeded", "1");
+      qc.invalidateQueries({ queryKey: ["products"] });
+    },
+  });
+}
+
+export function useDeleteProduct() {
+  const { actor } = useActor();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (productId: bigint) => {
+      if (!actor)
+        throw new Error("Backend se connection nahi hai. Page reload karein.");
+      return actor.deleteProduct(productId);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["products"] }),
+  });
+}
+
+export function useAddJob() {
+  const { actor } = useActor();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (job: Job) => {
+      if (!actor)
+        throw new Error("Backend se connection nahi hai. Page reload karein.");
+      return actor.addJob(job);
+    },
+    onSuccess: () => {
+      sessionStorage.setItem("jobs_seeded", "1");
+      qc.invalidateQueries({ queryKey: ["jobs"] });
+    },
+  });
+}
+
+export function useUpdateJob() {
+  const { actor } = useActor();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (job: Job) => {
+      if (!actor)
+        throw new Error("Backend se connection nahi hai. Page reload karein.");
+      return actor.updateJob(job);
+    },
+    onSuccess: () => {
+      sessionStorage.setItem("jobs_seeded", "1");
+      qc.invalidateQueries({ queryKey: ["jobs"] });
+    },
+  });
+}
+
+export function useDeleteJob() {
+  const { actor } = useActor();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (jobId: bigint) => {
+      if (!actor)
+        throw new Error("Backend se connection nahi hai. Page reload karein.");
+      return actor.deleteJob(jobId);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["jobs"] }),
+  });
+}
+
+export function useAddDocument() {
+  const { actor } = useActor();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (doc: DocumentCard) => {
+      if (!actor)
+        throw new Error("Backend se connection nahi hai. Page reload karein.");
+      return actor.addDocumentCard(doc);
+    },
+    onSuccess: () => {
+      sessionStorage.setItem("docs_seeded", "1");
+      qc.invalidateQueries({ queryKey: ["documents"] });
+    },
+  });
+}
+
+export function useUpdateDocument() {
+  const { actor } = useActor();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (doc: DocumentCard) => {
+      if (!actor)
+        throw new Error("Backend se connection nahi hai. Page reload karein.");
+      return actor.updateDocumentCard(doc);
+    },
+    onSuccess: () => {
+      sessionStorage.setItem("docs_seeded", "1");
+      qc.invalidateQueries({ queryKey: ["documents"] });
+    },
+  });
+}
+
+export function useDeleteDocument() {
+  const { actor } = useActor();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (docCardId: bigint) => {
+      if (!actor)
+        throw new Error("Backend se connection nahi hai. Page reload karein.");
+      return actor.deleteDocumentCard(docCardId);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["documents"] }),
+  });
+}
+
+export function useAddSong() {
+  const { actor } = useActor();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (song: Song) => {
+      if (!actor)
+        throw new Error("Backend se connection nahi hai. Page reload karein.");
+      return actor.addSong(song);
+    },
+    onSuccess: () => {
+      sessionStorage.setItem("songs_seeded", "1");
+      qc.invalidateQueries({ queryKey: ["songs"] });
+    },
+  });
+}
+
+export function useUpdateSong() {
+  const { actor } = useActor();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (song: Song) => {
+      if (!actor)
+        throw new Error("Backend se connection nahi hai. Page reload karein.");
+      return actor.updateSong(song);
+    },
+    onSuccess: () => {
+      sessionStorage.setItem("songs_seeded", "1");
+      qc.invalidateQueries({ queryKey: ["songs"] });
+    },
+  });
+}
+
+export function useDeleteSong() {
+  const { actor } = useActor();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (songId: bigint) => {
+      if (!actor)
+        throw new Error("Backend se connection nahi hai. Page reload karein.");
+      return actor.deleteSong(songId);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["songs"] }),
+  });
+}
+
+export function useGetSiteSettings() {
+  const { actor, isFetching } = useActor();
+  return useQuery<SiteSettings | null>({
+    queryKey: ["siteSettings"],
+    queryFn: async () => {
+      if (!actor) return null;
+      try {
+        return await actor.getSiteSettings();
+      } catch {
+        return null;
+      }
+    },
+    enabled: !isFetching,
+  });
+}
+
+export function useSaveSiteSettings() {
+  const { actor } = useActor();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (settings: SiteSettings) => {
+      if (!actor)
+        throw new Error("Backend se connection nahi hai. Page reload karein.");
+      return actor.saveSiteSettings(settings);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["siteSettings"] }),
+  });
+}

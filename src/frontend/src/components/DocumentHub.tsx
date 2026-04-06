@@ -30,6 +30,7 @@ import { toast } from "sonner";
 import { DocumentCategory } from "../backend";
 import type { DocumentCard } from "../backend";
 import { useGetAllDocuments } from "../hooks/useQueries";
+import DigitalToolsTab from "./DigitalToolsTab";
 
 const CATEGORY_FILTERS = [
   { label: "All", value: "all", icon: FileText },
@@ -1368,6 +1369,45 @@ export default function DocumentHub() {
           </p>
         </div>
 
+        {/* CSC Government Services Bar */}
+        <div
+          className="flex flex-wrap gap-3 mb-6 items-center justify-center"
+          data-ocid="documents.csc.section"
+        >
+          <div
+            className="px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider"
+            style={{ background: "#EBF3FE", color: "#2874F0" }}
+          >
+            CSC Government Services
+          </div>
+          <a
+            href="https://www.csc.gov.in/"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-ocid="documents.csc_login.button"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm text-white transition-all hover:opacity-90"
+            style={{
+              background: "#2874F0",
+              boxShadow: "0 2px 12px rgba(40,116,240,0.3)",
+            }}
+          >
+            🏛️ CSC Login
+          </a>
+          <a
+            href="https://register.csc.gov.in/"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-ocid="documents.csc_register.button"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm text-white transition-all hover:opacity-90"
+            style={{
+              background: "#388E3C",
+              boxShadow: "0 2px 12px rgba(56,142,60,0.3)",
+            }}
+          >
+            📋 CSC VLE Register
+          </a>
+        </div>
+
         <Tabs defaultValue="documents" className="w-full">
           <TabsList
             className="mb-8 flex flex-wrap h-auto gap-1"
@@ -1386,6 +1426,13 @@ export default function DocumentHub() {
               className="gap-1.5"
             >
               <FileText size={13} /> e-Forms
+            </TabsTrigger>
+            <TabsTrigger
+              data-ocid="documents.tools.tab"
+              value="tools"
+              className="gap-1.5"
+            >
+              🛠️ Digital Tools
             </TabsTrigger>
           </TabsList>
 
@@ -1519,6 +1566,9 @@ export default function DocumentHub() {
 
           <TabsContent value="eforms">
             <EFormsTab />
+          </TabsContent>
+          <TabsContent value="tools">
+            <DigitalToolsTab />
           </TabsContent>
         </Tabs>
       </div>

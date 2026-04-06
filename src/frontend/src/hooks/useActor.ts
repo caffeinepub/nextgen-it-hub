@@ -15,7 +15,7 @@ export function useActor() {
       const isAuthenticated = !!identity;
 
       if (!isAuthenticated) {
-        // Anonymous actor — no identity, no admin init needed
+        // Return anonymous actor if not authenticated
         return await createActorWithConfig();
       }
 
@@ -26,19 +26,13 @@ export function useActor() {
       };
 
       const actor = await createActorWithConfig(actorOptions);
-      // Try to init access control — swallow error so actor is always returned
-      try {
-        const adminToken = getSecretParameter("caffeineAdminToken") || "";
-        if (adminToken) {
-          await actor._initializeAccessControlWithSecret(adminToken);
-        }
-      } catch (e) {
-        console.warn("Access control init skipped:", e);
-      }
+      const adminToken = getSecretParameter("caffeineAdminToken") || "";
+      await actor._initializeAccessControlWithSecret(adminToken);
       return actor;
     },
     // Only refetch when identity changes
     staleTime: Number.POSITIVE_INFINITY,
+    // This will cause the actor to be recreated when the identity changes
     enabled: true,
   });
 

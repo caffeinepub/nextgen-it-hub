@@ -29,20 +29,28 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import {
   Briefcase,
+  CreditCard,
+  Eye,
   FileText,
+  Globe,
+  Key,
   LayoutDashboard,
   Loader2,
   Lock,
   LogOut,
   Music2,
   Package,
+  Palette,
   Pencil,
   Plus,
+  Printer,
   RefreshCw,
   Save,
   Settings,
   Shield,
+  ShoppingBag,
   Trash2,
+  Truck,
   User,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -68,20 +76,27 @@ import {
   useAddSong,
   useDeleteDocument,
   useDeleteJob,
+  useDeleteOrder,
   useDeleteProduct,
   useDeleteSong,
   useGetAllDocuments,
   useGetAllJobs,
+  useGetAllOrders,
   useGetAllProducts,
   useGetAllSongs,
+  useGetAppSettings,
   useGetSiteSettings,
+  useSaveAppSettings,
   useSaveSiteSettings,
   useUpdateDocument,
   useUpdateJob,
+  useUpdateOrderStatus,
   useUpdateProduct,
   useUpdateSong,
 } from "../hooks/useQueries";
 import { formatDeadlineRelative, formatRupees } from "../utils/formatters";
+import type { AppSettings, Order } from "../utils/localData";
+import { OrderStatus } from "../utils/localData";
 
 const ADMIN_USER = "admin";
 const ADMIN_PASS = "NextGenAdmin@2024";
@@ -2125,13 +2140,1330 @@ function SiteSettingsTab() {
 }
 
 // ---- Sidebar Nav ----
+
+// ---- Footer Settings Tab ----
+function FooterSettingsTab() {
+  const [links, setLinks] = useState(() => {
+    try {
+      const saved = localStorage.getItem("footerSocialLinks");
+      if (saved) return JSON.parse(saved) as Record<string, string>;
+    } catch (_e) {
+      /* ignore */
+    }
+    return {
+      facebook: "",
+      twitter: "",
+      instagram: "",
+      linkedin: "",
+      youtube: "",
+    };
+  });
+
+  const handleSave = () => {
+    localStorage.setItem("footerSocialLinks", JSON.stringify(links));
+    toast.success("Footer social links saved!");
+    window.dispatchEvent(new Event("storage"));
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h3 className="font-bold text-lg" style={{ color: "#0B1F2E" }}>
+            Footer Settings
+          </h3>
+          <p className="text-sm" style={{ color: "#8BA5BB" }}>
+            Manage footer social media links (stored locally)
+          </p>
+        </div>
+      </div>
+      <div
+        className="rounded-2xl p-6 space-y-4"
+        style={{ background: "#F7F9FC", border: "1px solid #E6ECF2" }}
+      >
+        {[
+          {
+            key: "facebook",
+            label: "Facebook URL",
+            placeholder: "https://facebook.com/yourpage",
+          },
+          {
+            key: "twitter",
+            label: "Twitter / X URL",
+            placeholder: "https://twitter.com/yourhandle",
+          },
+          {
+            key: "instagram",
+            label: "Instagram URL",
+            placeholder: "https://instagram.com/yourpage",
+          },
+          {
+            key: "linkedin",
+            label: "LinkedIn URL",
+            placeholder: "https://linkedin.com/company/yourcompany",
+          },
+          {
+            key: "youtube",
+            label: "YouTube URL",
+            placeholder: "https://youtube.com/@yourchannel",
+          },
+        ].map(({ key, label, placeholder }) => (
+          <div key={key}>
+            <Label htmlFor={`footer-${key}`} className="font-medium">
+              {label}
+            </Label>
+            <Input
+              data-ocid={`admin.footer.${key}.input`}
+              id={`footer-${key}`}
+              type="url"
+              value={links[key] ?? ""}
+              onChange={(e) =>
+                setLinks((prev) => ({ ...prev, [key]: e.target.value }))
+              }
+              placeholder={placeholder}
+              className="mt-1"
+            />
+          </div>
+        ))}
+        <div className="flex justify-end pt-2">
+          <Button
+            data-ocid="admin.footer.save.button"
+            onClick={handleSave}
+            className="gap-2 px-6"
+            style={{ background: "#2874F0", color: "#fff" }}
+          >
+            <Save size={15} />
+            Save Footer Links
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---- Theme Settings Tab ----
+const DEFAULT_THEME = {
+  primary: "#2874F0",
+  accent: "#FB641B",
+  headerBg: "#FFFFFF",
+  footerBg: "#212121",
+  bgColor: "#F5F7FA",
+};
+
+function ThemeSettingsTab() {
+  const [colors, setColors] = useState<typeof DEFAULT_THEME>(() => {
+    try {
+      const saved = localStorage.getItem("siteThemeColors");
+      if (saved) return { ...DEFAULT_THEME, ...JSON.parse(saved) };
+    } catch (_e) {
+      /* ignore */
+    }
+    return { ...DEFAULT_THEME };
+  });
+
+  const applyColors = (c: typeof DEFAULT_THEME) => {
+    const root = document.documentElement;
+    root.style.setProperty("--site-primary", c.primary);
+    root.style.setProperty("--site-accent", c.accent);
+    root.style.setProperty("--site-header-bg", c.headerBg);
+    root.style.setProperty("--site-footer-bg", c.footerBg);
+    root.style.setProperty("--site-bg", c.bgColor);
+  };
+
+  const handleApply = () => {
+    localStorage.setItem("siteThemeColors", JSON.stringify(colors));
+    applyColors(colors);
+    toast.success("Theme applied! Reload the website to see all changes.");
+  };
+
+  const handleReset = () => {
+    setColors({ ...DEFAULT_THEME });
+    localStorage.removeItem("siteThemeColors");
+    applyColors(DEFAULT_THEME);
+    toast.success("Theme reset to defaults!");
+  };
+
+  const colorFields = [
+    {
+      key: "primary",
+      label: "Primary Color (Buttons, Links)",
+      default: DEFAULT_THEME.primary,
+    },
+    {
+      key: "accent",
+      label: "Accent Color (Offers, CTAs)",
+      default: DEFAULT_THEME.accent,
+    },
+    {
+      key: "headerBg",
+      label: "Header Background",
+      default: DEFAULT_THEME.headerBg,
+    },
+    {
+      key: "footerBg",
+      label: "Footer Background",
+      default: DEFAULT_THEME.footerBg,
+    },
+    {
+      key: "bgColor",
+      label: "Page Background",
+      default: DEFAULT_THEME.bgColor,
+    },
+  ];
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h3 className="font-bold text-lg" style={{ color: "#0B1F2E" }}>
+            Theme Settings
+          </h3>
+          <p className="text-sm" style={{ color: "#8BA5BB" }}>
+            Customize website colors — changes apply instantly
+          </p>
+        </div>
+      </div>
+      <div
+        className="rounded-2xl p-6 space-y-5"
+        style={{ background: "#F7F9FC", border: "1px solid #E6ECF2" }}
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          {colorFields.map(({ key, label }) => (
+            <div key={key} className="flex items-center gap-4">
+              <div className="flex-1">
+                <Label htmlFor={`theme-${key}`} className="font-medium text-sm">
+                  {label}
+                </Label>
+                <div className="flex items-center gap-2 mt-1">
+                  <input
+                    data-ocid={`admin.theme.${key}.input`}
+                    id={`theme-${key}`}
+                    type="color"
+                    value={colors[key as keyof typeof colors]}
+                    onChange={(e) =>
+                      setColors((prev) => ({ ...prev, [key]: e.target.value }))
+                    }
+                    className="w-10 h-10 rounded-lg cursor-pointer border"
+                    style={{ borderColor: "#E6ECF2", padding: "2px" }}
+                  />
+                  <Input
+                    type="text"
+                    value={colors[key as keyof typeof colors]}
+                    onChange={(e) =>
+                      setColors((prev) => ({ ...prev, [key]: e.target.value }))
+                    }
+                    className="font-mono text-sm"
+                    placeholder="#000000"
+                  />
+                </div>
+              </div>
+              <div
+                className="w-10 h-10 rounded-xl flex-shrink-0 border"
+                style={{
+                  background: colors[key as keyof typeof colors],
+                  borderColor: "#E6ECF2",
+                }}
+              />
+            </div>
+          ))}
+        </div>
+        <div className="flex gap-3 justify-end pt-3 flex-wrap">
+          <Button
+            data-ocid="admin.theme.reset.button"
+            variant="outline"
+            onClick={handleReset}
+            className="gap-2"
+          >
+            <RefreshCw size={14} />
+            Reset to Default
+          </Button>
+          <Button
+            data-ocid="admin.theme.apply.button"
+            onClick={handleApply}
+            className="gap-2 px-6"
+            style={{ background: "#2874F0", color: "#fff" }}
+          >
+            <Save size={15} />
+            Apply Theme
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---- Auth Certs Tab ----
+interface AuthorisedCertAdmin {
+  orgId: string;
+  photos: string[];
+  link: string;
+}
+
+const AUTH_ORGS = [
+  { id: "sbi", name: "State Bank of India", emoji: "🏦" },
+  { id: "airtel", name: "Airtel Payment Bank", emoji: "📡" },
+  { id: "protean", name: "Protean PAN", emoji: "🪪" },
+  { id: "csc", name: "Common Service Centre", emoji: "🖥️" },
+  { id: "aadhaar", name: "Aadhaar", emoji: "🆔" },
+];
+
+function loadAuthCerts(): AuthorisedCertAdmin[] {
+  try {
+    const saved = localStorage.getItem("authorisedCerts");
+    if (saved) return JSON.parse(saved) as AuthorisedCertAdmin[];
+  } catch (_e) {
+    // ignore
+  }
+  return AUTH_ORGS.map((o) => ({ orgId: o.id, photos: [], link: "" }));
+}
+
+function AuthCertsTab() {
+  const [certs, setCerts] = useState<AuthorisedCertAdmin[]>(loadAuthCerts);
+
+  const updateCert = (orgId: string, updates: Partial<AuthorisedCertAdmin>) => {
+    setCerts((prev) =>
+      prev.map((c) => (c.orgId === orgId ? { ...c, ...updates } : c)),
+    );
+  };
+
+  const handlePhotoUpload = (orgId: string, slotIdx: number, file: File) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const dataUrl = e.target?.result as string;
+      setCerts((prev) =>
+        prev.map((c) => {
+          if (c.orgId !== orgId) return c;
+          const photos = [...c.photos];
+          photos[slotIdx] = dataUrl;
+          return { ...c, photos };
+        }),
+      );
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSave = (orgId: string) => {
+    localStorage.setItem("authorisedCerts", JSON.stringify(certs));
+    toast.success(
+      `Saved certificates for ${AUTH_ORGS.find((o) => o.id === orgId)?.name}!`,
+    );
+  };
+
+  const handleSaveAll = () => {
+    localStorage.setItem("authorisedCerts", JSON.stringify(certs));
+    toast.success("All authorised certificates saved!");
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h3 className="font-bold text-lg" style={{ color: "#0B1F2E" }}>
+            🏛️ Authorised Certificates
+          </h3>
+          <p className="text-sm" style={{ color: "#8BA5BB" }}>
+            Manage certificate photos and links for each authorised organisation
+          </p>
+        </div>
+        <Button
+          data-ocid="admin.authcerts.save_all.button"
+          onClick={handleSaveAll}
+          style={{ background: "#FFD700", color: "#1a1a1a" }}
+          className="gap-2 font-bold"
+        >
+          <Save size={15} />
+          Save All
+        </Button>
+      </div>
+
+      <div className="space-y-6">
+        {AUTH_ORGS.map((org) => {
+          const cert = certs.find((c) => c.orgId === org.id) ?? {
+            orgId: org.id,
+            photos: [],
+            link: "",
+          };
+          return (
+            <div
+              key={org.id}
+              className="rounded-2xl p-5"
+              style={{ background: "#F7F9FC", border: "1px solid #E6ECF2" }}
+            >
+              <div className="flex items-center gap-3 mb-4">
+                <span className="text-2xl">{org.emoji}</span>
+                <h4
+                  className="font-bold text-base"
+                  style={{ color: "#0B1F2E" }}
+                >
+                  {org.name}
+                </h4>
+              </div>
+
+              {/* 4 Photo Slots */}
+              <p
+                className="text-xs font-semibold uppercase tracking-wider mb-3"
+                style={{ color: "#8BA5BB" }}
+              >
+                Certificate Photos (up to 4)
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+                {[0, 1, 2, 3].map((idx) => {
+                  const photo = cert.photos[idx];
+                  return (
+                    <label
+                      key={idx}
+                      className="aspect-video rounded-xl flex items-center justify-center overflow-hidden cursor-pointer transition-all hover:opacity-80"
+                      style={{
+                        border: photo
+                          ? "2px solid #FFD700"
+                          : "2px dashed #CBD5E0",
+                        background: photo ? "transparent" : "#EDF2F7",
+                      }}
+                      data-ocid={`admin.authcerts.${org.id}.photo.${idx + 1}`}
+                    >
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handlePhotoUpload(org.id, idx, file);
+                        }}
+                      />
+                      {photo ? (
+                        <img
+                          src={photo}
+                          alt={`Cert ${idx + 1}`}
+                          className="w-full h-full object-cover rounded-xl"
+                        />
+                      ) : (
+                        <div className="text-center p-2">
+                          <div className="text-lg mb-1">📷</div>
+                          <p
+                            className="text-[10px]"
+                            style={{ color: "#8BA5BB" }}
+                          >
+                            Photo {idx + 1}
+                          </p>
+                          <p
+                            className="text-[9px]"
+                            style={{ color: "#B0BEC5" }}
+                          >
+                            Click to upload
+                          </p>
+                        </div>
+                      )}
+                    </label>
+                  );
+                })}
+              </div>
+
+              {/* External Link */}
+              <div className="flex items-center gap-3 mb-3">
+                <div className="flex-1">
+                  <Label
+                    htmlFor={`link-${org.id}`}
+                    className="text-xs font-semibold mb-1 block"
+                    style={{ color: "#8BA5BB" }}
+                  >
+                    Certificate / Verification Link
+                  </Label>
+                  <Input
+                    id={`link-${org.id}`}
+                    data-ocid={`admin.authcerts.${org.id}.link.input`}
+                    type="url"
+                    value={cert.link}
+                    onChange={(e) =>
+                      updateCert(org.id, { link: e.target.value })
+                    }
+                    placeholder="https://example.com/certificate"
+                    className="text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <Button
+                  data-ocid={`admin.authcerts.${org.id}.save.button`}
+                  onClick={() => handleSave(org.id)}
+                  size="sm"
+                  style={{ background: "#1FB6B2", color: "#fff" }}
+                  className="gap-1.5"
+                >
+                  <Save size={13} /> Save {org.name}
+                </Button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ---- Orders Tab ----
+
+const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
+  pending: { bg: "rgba(251,146,60,0.15)", text: "#F97316" },
+  confirmed: { bg: "rgba(99,102,241,0.15)", text: "#4F46E5" },
+  shipped: { bg: "rgba(14,165,233,0.15)", text: "#0284C7" },
+  delivered: { bg: "rgba(34,197,94,0.15)", text: "#16A34A" },
+  cancelled: { bg: "rgba(239,68,68,0.15)", text: "#DC2626" },
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  pending: "Pending",
+  confirmed: "Confirmed",
+  shipped: "Shipped",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+};
+
+function formatOrderDate(ns: bigint): string {
+  const d = new Date(Number(ns / 1_000_000n));
+  return d.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function OrdersTab() {
+  const { data: orders, isLoading } = useGetAllOrders();
+  const updateOrderStatus = useUpdateOrderStatus();
+  const deleteOrder = useDeleteOrder();
+
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [trackingInput, setTrackingInput] = useState("");
+  const [statusInput, setStatusInput] = useState<OrderStatus>(
+    OrderStatus.pending,
+  );
+  const [deleteConfirmId, setDeleteConfirmId] = useState<bigint | null>(null);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+
+  const filtered = (orders ?? []).filter(
+    (o) => statusFilter === "all" || o.status === statusFilter,
+  );
+
+  const handleOpenOrder = (order: Order) => {
+    setSelectedOrder(order);
+    setTrackingInput(order.trackingId);
+    setStatusInput(order.status as OrderStatus);
+  };
+
+  const handleUpdateStatus = async () => {
+    if (!selectedOrder) return;
+    setUpdatingStatus(true);
+    try {
+      await updateOrderStatus.mutateAsync({
+        orderId: selectedOrder.id,
+        status: statusInput,
+        trackingId: trackingInput,
+      });
+      toast.success("Order status updated!");
+      setSelectedOrder(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Update failed.");
+    } finally {
+      setUpdatingStatus(false);
+    }
+  };
+
+  const handleDeleteOrder = async (id: bigint) => {
+    try {
+      await deleteOrder.mutateAsync(id);
+      toast.success("Order deleted.");
+      setDeleteConfirmId(null);
+      setSelectedOrder(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Delete failed.");
+    }
+  };
+
+  const gst = selectedOrder
+    ? Math.round((Number(selectedOrder.totalAmount) / 1.18) * 0.18)
+    : 0;
+  const subtotal = selectedOrder ? Number(selectedOrder.totalAmount) - gst : 0;
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
+        <h3 className="font-bold text-lg" style={{ color: "#0B1F2E" }}>
+          Orders Management
+        </h3>
+        <div className="flex items-center gap-2 flex-wrap">
+          {[
+            "all",
+            "pending",
+            "confirmed",
+            "shipped",
+            "delivered",
+            "cancelled",
+          ].map((s) => (
+            <button
+              key={s}
+              type="button"
+              data-ocid={`admin.orders.${s}.tab`}
+              onClick={() => setStatusFilter(s)}
+              className="text-xs px-3 py-1.5 rounded-full font-medium transition-all"
+              style={{
+                background: statusFilter === s ? "#1FB6B2" : "#F0F4F8",
+                color: statusFilter === s ? "#fff" : "#5B6776",
+              }}
+            >
+              {s.charAt(0).toUpperCase() + s.slice(1)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-3" data-ocid="admin.orders.loading_state">
+          {Array.from({ length: 4 }).map((_, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton
+            <Skeleton key={i} className="h-12 w-full" />
+          ))}
+        </div>
+      ) : filtered.length === 0 ? (
+        <div
+          data-ocid="admin.orders.empty_state"
+          className="text-center py-16 rounded-xl"
+          style={{ background: "#F7F9FC", border: "1px dashed #E6ECF2" }}
+        >
+          <ShoppingBag
+            size={40}
+            className="mx-auto mb-3"
+            style={{ color: "#C7D2E0" }}
+          />
+          <p className="font-medium" style={{ color: "#5B6776" }}>
+            No orders yet
+          </p>
+          <p className="text-sm mt-1" style={{ color: "#94A3B8" }}>
+            Orders will appear here once customers place them
+          </p>
+        </div>
+      ) : (
+        <div
+          className="rounded-xl overflow-hidden border"
+          style={{ borderColor: "#E6ECF2" }}
+        >
+          <Table data-ocid="admin.orders.table">
+            <TableHeader>
+              <TableRow style={{ background: "#F7F9FC" }}>
+                <TableHead>Order ID</TableHead>
+                <TableHead>Customer</TableHead>
+                <TableHead>Phone</TableHead>
+                <TableHead>City</TableHead>
+                <TableHead>Total</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.map((order, i) => {
+                const sc = STATUS_COLORS[order.status] ?? STATUS_COLORS.pending;
+                return (
+                  <TableRow
+                    key={order.id.toString()}
+                    data-ocid={`admin.orders.row.${i + 1}`}
+                  >
+                    <TableCell
+                      className="font-mono text-xs font-bold"
+                      style={{ color: "#1FB6B2" }}
+                    >
+                      #{order.id.toString()}
+                    </TableCell>
+                    <TableCell className="font-medium text-sm">
+                      {order.customerName}
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      {order.customerPhone}
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      {order.addressCity}
+                    </TableCell>
+                    <TableCell className="text-sm font-semibold">
+                      ₹{Number(order.totalAmount).toLocaleString("en-IN")}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        className="text-xs"
+                        style={{
+                          background: sc.bg,
+                          color: sc.text,
+                          border: "none",
+                        }}
+                      >
+                        {STATUS_LABELS[order.status] ?? order.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-xs">
+                      {formatOrderDate(order.orderDate)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex gap-2 justify-end">
+                        <Button
+                          data-ocid={`admin.orders.view.button.${i + 1}`}
+                          size="sm"
+                          variant="outline"
+                          className="h-7 px-2 text-xs gap-1"
+                          onClick={() => handleOpenOrder(order)}
+                        >
+                          <Eye size={11} /> Invoice
+                        </Button>
+                        <Button
+                          data-ocid={`admin.orders.delete_button.${i + 1}`}
+                          size="sm"
+                          variant="destructive"
+                          className="h-7 px-2 text-xs"
+                          onClick={() => setDeleteConfirmId(order.id)}
+                        >
+                          <Trash2 size={11} />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      {/* Invoice Dialog */}
+      <Dialog
+        open={!!selectedOrder}
+        onOpenChange={(open) => {
+          if (!open) setSelectedOrder(null);
+        }}
+      >
+        <DialogContent
+          data-ocid="admin.orders.invoice.dialog"
+          className="max-w-2xl max-h-[90vh] overflow-y-auto"
+        >
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FileText size={18} style={{ color: "#1FB6B2" }} />
+              Invoice — Order #{selectedOrder?.id.toString()}
+            </DialogTitle>
+          </DialogHeader>
+
+          {selectedOrder && (
+            <div id="invoice-print-area">
+              {/* Invoice Header */}
+              <div
+                className="rounded-xl p-5 mb-4 flex items-start justify-between"
+                style={{
+                  background: "linear-gradient(135deg, #0B1F2E, #0E2A40)",
+                }}
+              >
+                <div>
+                  <div className="font-bold text-xl text-white mb-1">
+                    NextGen IT Hub
+                  </div>
+                  <div className="text-xs" style={{ color: "#8BA5BB" }}>
+                    Main Market Road, Itanagar, Arunachal Pradesh
+                  </div>
+                  <div className="text-xs mt-1" style={{ color: "#8BA5BB" }}>
+                    Phone: +91 98640-00000
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div
+                    className="text-2xl font-bold"
+                    style={{ color: "#1FB6B2" }}
+                  >
+                    INVOICE
+                  </div>
+                  <div className="text-xs mt-1" style={{ color: "#8BA5BB" }}>
+                    Order #{selectedOrder.id.toString()}
+                  </div>
+                  <div className="text-xs" style={{ color: "#8BA5BB" }}>
+                    {formatOrderDate(selectedOrder.orderDate)}
+                  </div>
+                </div>
+              </div>
+
+              {/* Customer Details */}
+              <div className="grid grid-cols-2 gap-4 mb-4">
+                <div
+                  className="rounded-xl p-4"
+                  style={{ background: "#F7F9FC", border: "1px solid #E6ECF2" }}
+                >
+                  <p
+                    className="text-xs font-bold uppercase tracking-wider mb-2"
+                    style={{ color: "#8BA5BB" }}
+                  >
+                    Bill To
+                  </p>
+                  <p className="font-bold text-sm" style={{ color: "#0B1F2E" }}>
+                    {selectedOrder.customerName}
+                  </p>
+                  <p className="text-xs mt-1" style={{ color: "#5B6776" }}>
+                    {selectedOrder.customerPhone}
+                  </p>
+                  <p className="text-xs" style={{ color: "#5B6776" }}>
+                    {selectedOrder.customerEmail}
+                  </p>
+                </div>
+                <div
+                  className="rounded-xl p-4"
+                  style={{ background: "#F7F9FC", border: "1px solid #E6ECF2" }}
+                >
+                  <p
+                    className="text-xs font-bold uppercase tracking-wider mb-2"
+                    style={{ color: "#8BA5BB" }}
+                  >
+                    Ship To
+                  </p>
+                  <p className="text-xs" style={{ color: "#5B6776" }}>
+                    {selectedOrder.addressStreet}
+                  </p>
+                  <p className="text-xs" style={{ color: "#5B6776" }}>
+                    {selectedOrder.addressCity}, {selectedOrder.addressState}
+                  </p>
+                  <p className="text-xs" style={{ color: "#5B6776" }}>
+                    PIN: {selectedOrder.addressPincode}
+                  </p>
+                </div>
+              </div>
+
+              {/* Items Table */}
+              <div
+                className="rounded-xl overflow-hidden border mb-4"
+                style={{ borderColor: "#E6ECF2" }}
+              >
+                <Table>
+                  <TableHeader>
+                    <TableRow style={{ background: "#F7F9FC" }}>
+                      <TableHead>Product</TableHead>
+                      <TableHead className="text-center">Qty</TableHead>
+                      <TableHead className="text-right">Unit Price</TableHead>
+                      <TableHead className="text-right">Subtotal</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {selectedOrder.items.map((item, idx) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: invoice items list
+                      <TableRow key={idx}>
+                        <TableCell className="font-medium text-sm">
+                          {item.productTitle}
+                        </TableCell>
+                        <TableCell className="text-center text-sm">
+                          {item.quantity.toString()}
+                        </TableCell>
+                        <TableCell className="text-right text-sm">
+                          ₹{Number(item.price).toLocaleString("en-IN")}
+                        </TableCell>
+                        <TableCell className="text-right text-sm font-semibold">
+                          ₹
+                          {(
+                            Number(item.price) * Number(item.quantity)
+                          ).toLocaleString("en-IN")}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Totals */}
+              <div className="flex justify-end mb-4">
+                <div className="w-56 space-y-1.5">
+                  <div
+                    className="flex justify-between text-sm"
+                    style={{ color: "#5B6776" }}
+                  >
+                    <span>Subtotal</span>
+                    <span>₹{subtotal.toLocaleString("en-IN")}</span>
+                  </div>
+                  <div
+                    className="flex justify-between text-sm"
+                    style={{ color: "#5B6776" }}
+                  >
+                    <span>GST (18%)</span>
+                    <span>₹{gst.toLocaleString("en-IN")}</span>
+                  </div>
+                  <div
+                    className="flex justify-between font-bold text-base pt-2 border-t"
+                    style={{ borderColor: "#E6ECF2", color: "#0B1F2E" }}
+                  >
+                    <span>Grand Total</span>
+                    <span>
+                      ₹
+                      {Number(selectedOrder.totalAmount).toLocaleString(
+                        "en-IN",
+                      )}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Payment & Shipment */}
+              <div className="grid grid-cols-2 gap-4 mb-4">
+                <div
+                  className="rounded-xl p-4"
+                  style={{ background: "#F7F9FC", border: "1px solid #E6ECF2" }}
+                >
+                  <p
+                    className="text-xs font-bold uppercase tracking-wider mb-2"
+                    style={{ color: "#8BA5BB" }}
+                  >
+                    Payment
+                  </p>
+                  <p
+                    className="text-sm font-medium"
+                    style={{ color: "#0B1F2E" }}
+                  >
+                    {selectedOrder.paymentMethod}
+                  </p>
+                  <Badge
+                    className="mt-1 text-xs"
+                    style={{
+                      background:
+                        selectedOrder.paymentStatus === "paid"
+                          ? "rgba(34,197,94,0.15)"
+                          : "rgba(251,146,60,0.15)",
+                      color:
+                        selectedOrder.paymentStatus === "paid"
+                          ? "#16A34A"
+                          : "#F97316",
+                      border: "none",
+                    }}
+                  >
+                    {selectedOrder.paymentStatus}
+                  </Badge>
+                </div>
+                <div
+                  className="rounded-xl p-4"
+                  style={{ background: "#F7F9FC", border: "1px solid #E6ECF2" }}
+                >
+                  <p
+                    className="text-xs font-bold uppercase tracking-wider mb-2"
+                    style={{ color: "#8BA5BB" }}
+                  >
+                    Shipment
+                  </p>
+                  <Badge
+                    className="text-xs"
+                    style={{
+                      background:
+                        STATUS_COLORS[selectedOrder.status]?.bg ??
+                        STATUS_COLORS.pending.bg,
+                      color:
+                        STATUS_COLORS[selectedOrder.status]?.text ??
+                        STATUS_COLORS.pending.text,
+                      border: "none",
+                    }}
+                  >
+                    {STATUS_LABELS[selectedOrder.status] ??
+                      selectedOrder.status}
+                  </Badge>
+                  {selectedOrder.trackingId && (
+                    <p className="text-xs mt-1" style={{ color: "#5B6776" }}>
+                      Tracking: {selectedOrder.trackingId}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Admin Controls */}
+              <div
+                className="rounded-xl p-4"
+                style={{ background: "#EBF3FE", border: "1px solid #BFDBFE" }}
+              >
+                <p
+                  className="text-xs font-bold uppercase tracking-wider mb-3"
+                  style={{ color: "#2874F0" }}
+                >
+                  Update Order
+                </p>
+                <div className="grid grid-cols-2 gap-3 mb-3">
+                  <div>
+                    <Label
+                      className="text-xs mb-1 block"
+                      style={{ color: "#5B6776" }}
+                    >
+                      Status
+                    </Label>
+                    <Select
+                      value={statusInput}
+                      onValueChange={(v) => setStatusInput(v as OrderStatus)}
+                    >
+                      <SelectTrigger
+                        data-ocid="admin.orders.status.select"
+                        className="text-sm"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(Object.values(OrderStatus) as string[]).map((s) => (
+                          <SelectItem key={s} value={s}>
+                            {STATUS_LABELS[s] ?? s}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label
+                      className="text-xs mb-1 block"
+                      style={{ color: "#5B6776" }}
+                    >
+                      Tracking ID
+                    </Label>
+                    <Input
+                      data-ocid="admin.orders.tracking.input"
+                      value={trackingInput}
+                      onChange={(e) => setTrackingInput(e.target.value)}
+                      placeholder="e.g. SR1234567890"
+                      className="text-sm"
+                    />
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    data-ocid="admin.orders.update.button"
+                    size="sm"
+                    disabled={updatingStatus}
+                    onClick={handleUpdateStatus}
+                    style={{ background: "#1FB6B2", color: "#fff" }}
+                    className="gap-1.5"
+                  >
+                    {updatingStatus ? (
+                      <Loader2 size={13} className="animate-spin" />
+                    ) : (
+                      <Save size={13} />
+                    )}
+                    Update Status
+                  </Button>
+                  <Button
+                    data-ocid="admin.orders.print.button"
+                    size="sm"
+                    variant="outline"
+                    className="gap-1.5"
+                    onClick={() => window.print()}
+                  >
+                    <Printer size={13} /> Print Invoice
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation */}
+      <Dialog
+        open={deleteConfirmId !== null}
+        onOpenChange={() => setDeleteConfirmId(null)}
+      >
+        <DialogContent data-ocid="admin.orders.delete.dialog">
+          <DialogHeader>
+            <DialogTitle>Delete Order?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm" style={{ color: "#5B6776" }}>
+            Are you sure you want to delete this order? This cannot be undone.
+          </p>
+          <DialogFooter>
+            <Button
+              data-ocid="admin.orders.delete.cancel.button"
+              variant="outline"
+              onClick={() => setDeleteConfirmId(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              data-ocid="admin.orders.delete.confirm.button"
+              variant="destructive"
+              disabled={deleteOrder.isPending}
+              onClick={() =>
+                deleteConfirmId !== null && handleDeleteOrder(deleteConfirmId)
+              }
+            >
+              {deleteOrder.isPending ? (
+                <Loader2 size={13} className="mr-2 animate-spin" />
+              ) : null}
+              Delete Order
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+// ---- App Settings Tab ----
+function AppSettingsTab() {
+  const { data: existing } = useGetAppSettings();
+  const saveAppSettings = useSaveAppSettings();
+
+  const [form, setForm] = useState<AppSettings>({
+    razorpayKeyId: "",
+    razorpayKeySecret: "",
+    adsensePublisherId: "",
+    adsenseCode: "",
+    shipmentApiKey: "",
+    shipmentProvider: "",
+    shipmentApiUrl: "",
+  });
+
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    if (existing && !loaded) {
+      setForm(existing);
+      setLoaded(true);
+    }
+  }, [existing, loaded]);
+
+  const handleSave = async () => {
+    try {
+      await saveAppSettings.mutateAsync(form);
+      toast.success("App settings saved!");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Save failed.");
+    }
+  };
+
+  return (
+    <div>
+      <h3 className="font-bold text-lg mb-5" style={{ color: "#0B1F2E" }}>
+        App Settings
+      </h3>
+
+      {/* Payment Gateway */}
+      <div
+        className="rounded-xl p-5 mb-5"
+        style={{ background: "#F7F9FC", border: "1px solid #E6ECF2" }}
+      >
+        <div className="flex items-center gap-2 mb-4">
+          <div
+            className="w-8 h-8 rounded-lg flex items-center justify-center"
+            style={{ background: "rgba(99,102,241,0.12)" }}
+          >
+            <CreditCard size={16} style={{ color: "#4F46E5" }} />
+          </div>
+          <h4 className="font-bold text-sm" style={{ color: "#0B1F2E" }}>
+            Payment Gateway (Razorpay)
+          </h4>
+        </div>
+        <p className="text-xs mb-4" style={{ color: "#8BA5BB" }}>
+          Enter your Razorpay credentials. Customers can use online payment once
+          key is set. Get keys from{" "}
+          <a
+            href="https://razorpay.com"
+            target="_blank"
+            rel="noreferrer"
+            style={{ color: "#4F46E5" }}
+          >
+            razorpay.com
+          </a>
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <Label
+              className="text-xs mb-1.5 block"
+              style={{ color: "#5B6776" }}
+            >
+              Razorpay Key ID
+            </Label>
+            <Input
+              data-ocid="admin.appsettings.razorpay_key.input"
+              value={form.razorpayKeyId}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, razorpayKeyId: e.target.value }))
+              }
+              placeholder="rzp_live_xxxxxxxxxxxx"
+            />
+          </div>
+          <div>
+            <Label
+              className="text-xs mb-1.5 block"
+              style={{ color: "#5B6776" }}
+            >
+              Razorpay Key Secret
+            </Label>
+            <Input
+              data-ocid="admin.appsettings.razorpay_secret.input"
+              type="password"
+              value={form.razorpayKeySecret}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, razorpayKeySecret: e.target.value }))
+              }
+              placeholder="••••••••••••••••••••"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* AdSense */}
+      <div
+        className="rounded-xl p-5 mb-5"
+        style={{ background: "#F7F9FC", border: "1px solid #E6ECF2" }}
+      >
+        <div className="flex items-center gap-2 mb-4">
+          <div
+            className="w-8 h-8 rounded-lg flex items-center justify-center"
+            style={{ background: "rgba(251,191,36,0.15)" }}
+          >
+            <Globe size={16} style={{ color: "#D97706" }} />
+          </div>
+          <h4 className="font-bold text-sm" style={{ color: "#0B1F2E" }}>
+            Google AdSense
+          </h4>
+        </div>
+        <p className="text-xs mb-4" style={{ color: "#8BA5BB" }}>
+          Enter your Google AdSense publisher ID and script code to monetize the
+          site. Get from{" "}
+          <a
+            href="https://adsense.google.com"
+            target="_blank"
+            rel="noreferrer"
+            style={{ color: "#D97706" }}
+          >
+            adsense.google.com
+          </a>
+        </p>
+        <div className="space-y-3">
+          <div>
+            <Label
+              className="text-xs mb-1.5 block"
+              style={{ color: "#5B6776" }}
+            >
+              Publisher ID
+            </Label>
+            <Input
+              data-ocid="admin.appsettings.adsense_id.input"
+              value={form.adsensePublisherId}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, adsensePublisherId: e.target.value }))
+              }
+              placeholder="ca-pub-xxxxxxxxxxxxxxxx"
+            />
+          </div>
+          <div>
+            <Label
+              className="text-xs mb-1.5 block"
+              style={{ color: "#5B6776" }}
+            >
+              AdSense Script Code
+            </Label>
+            <Textarea
+              data-ocid="admin.appsettings.adsense_code.textarea"
+              value={form.adsenseCode}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, adsenseCode: e.target.value }))
+              }
+              placeholder={`<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-xxxxx" crossorigin="anonymous"></script>`}
+              rows={3}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Shipment */}
+      <div
+        className="rounded-xl p-5 mb-5"
+        style={{ background: "#F7F9FC", border: "1px solid #E6ECF2" }}
+      >
+        <div className="flex items-center gap-2 mb-4">
+          <div
+            className="w-8 h-8 rounded-lg flex items-center justify-center"
+            style={{ background: "rgba(31,182,178,0.12)" }}
+          >
+            <Truck size={16} style={{ color: "#1FB6B2" }} />
+          </div>
+          <h4 className="font-bold text-sm" style={{ color: "#0B1F2E" }}>
+            Shipment / Courier
+          </h4>
+        </div>
+        <p className="text-xs mb-4" style={{ color: "#8BA5BB" }}>
+          Configure your courier partner API to enable shipment tracking.
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <Label
+              className="text-xs mb-1.5 block"
+              style={{ color: "#5B6776" }}
+            >
+              Shipment Provider
+            </Label>
+            <Input
+              data-ocid="admin.appsettings.shipment_provider.input"
+              value={form.shipmentProvider}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, shipmentProvider: e.target.value }))
+              }
+              placeholder="e.g. Shiprocket, Delhivery"
+            />
+          </div>
+          <div>
+            <Label
+              className="text-xs mb-1.5 block"
+              style={{ color: "#5B6776" }}
+            >
+              Shipment API Key
+            </Label>
+            <Input
+              data-ocid="admin.appsettings.shipment_key.input"
+              value={form.shipmentApiKey}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, shipmentApiKey: e.target.value }))
+              }
+              placeholder="API key from your courier partner"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <Label
+              className="text-xs mb-1.5 block"
+              style={{ color: "#5B6776" }}
+            >
+              Shipment API URL
+            </Label>
+            <Input
+              data-ocid="admin.appsettings.shipment_url.input"
+              value={form.shipmentApiUrl}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, shipmentApiUrl: e.target.value }))
+              }
+              placeholder="https://apiv2.shiprocket.in/v1/external"
+            />
+          </div>
+        </div>
+      </div>
+
+      <Button
+        data-ocid="admin.appsettings.save.button"
+        disabled={saveAppSettings.isPending}
+        onClick={handleSave}
+        className="gap-1.5"
+        style={{ background: "#1FB6B2", color: "#fff" }}
+      >
+        {saveAppSettings.isPending ? (
+          <Loader2 size={14} className="animate-spin" />
+        ) : (
+          <Save size={14} />
+        )}
+        Save App Settings
+      </Button>
+    </div>
+  );
+}
+
 type TabId =
   | "dashboard"
   | "products"
   | "jobs"
   | "documents"
   | "songs"
-  | "settings";
+  | "settings"
+  | "footer"
+  | "theme"
+  | "authcerts"
+  | "orders"
+  | "appsettings";
 
 const NAV_ITEMS: {
   id: TabId;
@@ -2143,7 +3475,12 @@ const NAV_ITEMS: {
   { id: "jobs", label: "Jobs", icon: Briefcase },
   { id: "documents", label: "Documents", icon: FileText },
   { id: "songs", label: "Songs", icon: Music2 },
+  { id: "orders", label: "Orders", icon: ShoppingBag },
   { id: "settings", label: "Site Settings", icon: Settings },
+  { id: "footer", label: "Footer Settings", icon: Globe },
+  { id: "theme", label: "Theme Settings", icon: Palette },
+  { id: "authcerts", label: "Auth Certs", icon: Shield },
+  { id: "appsettings", label: "App Settings", icon: Key },
 ];
 
 // ---- Main Admin Panel ----
@@ -2353,7 +3690,12 @@ export default function AdminPanel() {
             {activeTab === "jobs" && <JobsTab />}
             {activeTab === "documents" && <DocumentsTab />}
             {activeTab === "songs" && <SongsTab />}
+            {activeTab === "orders" && <OrdersTab />}
             {activeTab === "settings" && <SiteSettingsTab />}
+            {activeTab === "footer" && <FooterSettingsTab />}
+            {activeTab === "theme" && <ThemeSettingsTab />}
+            {activeTab === "authcerts" && <AuthCertsTab />}
+            {activeTab === "appsettings" && <AppSettingsTab />}
           </div>
         </div>
       </main>

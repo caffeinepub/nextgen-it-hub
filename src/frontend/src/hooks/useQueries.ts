@@ -22,17 +22,28 @@ import {
   SEED_PRODUCTS,
   SEED_SONGS,
 } from "../data/seedData";
+import type { AppSettings, Order } from "../utils/localData";
+import {
+  OrderStatus,
+  deleteOrderLocal,
+  getAllOrdersLocal,
+  getAppSettingsLocal,
+  placeOrderLocal,
+  saveAppSettingsLocal,
+  updateOrderStatusLocal,
+} from "../utils/localData";
 import { useActor } from "./useActor";
 
 export {
   DocumentCategory,
   JobSector,
+  OrderStatus,
   ProductCategory,
   UserRole,
   SongLanguage,
   SongStyle,
 };
-export type { Song, SiteSettings };
+export type { Song, SiteSettings, Order, AppSettings };
 
 export function useGetAllProducts() {
   const { actor, isFetching } = useActor();
@@ -42,8 +53,6 @@ export function useGetAllProducts() {
       if (!actor) return SEED_PRODUCTS;
       try {
         const result = await actor.getAllProducts();
-        // Return backend data; fall back to seed only if backend has never had data
-        // Track in sessionStorage to avoid seed override after admin clears all
         if (result.length > 0) {
           sessionStorage.setItem("products_seeded", "1");
           return result;
@@ -419,5 +428,69 @@ export function useSaveSiteSettings() {
       return actor.saveSiteSettings(settings);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["siteSettings"] }),
+  });
+}
+
+// ---- Orders (localStorage-based) ----
+
+export function usePlaceOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (order: Order): Promise<bigint> => {
+      return placeOrderLocal(order);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
+  });
+}
+
+export function useGetAllOrders() {
+  return useQuery<Order[]>({
+    queryKey: ["orders"],
+    queryFn: async () => getAllOrdersLocal(),
+    staleTime: 0,
+  });
+}
+
+export function useUpdateOrderStatus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      status,
+      trackingId,
+    }: { orderId: bigint; status: OrderStatus; trackingId: string }) => {
+      updateOrderStatusLocal(orderId, status, trackingId);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
+  });
+}
+
+export function useDeleteOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (orderId: bigint) => {
+      deleteOrderLocal(orderId);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
+  });
+}
+
+// ---- App Settings (localStorage-based) ----
+
+export function useGetAppSettings() {
+  return useQuery<AppSettings | null>({
+    queryKey: ["appSettings"],
+    queryFn: async () => getAppSettingsLocal(),
+    staleTime: 0,
+  });
+}
+
+export function useSaveAppSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (settings: AppSettings) => {
+      saveAppSettingsLocal(settings);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["appSettings"] }),
   });
 }

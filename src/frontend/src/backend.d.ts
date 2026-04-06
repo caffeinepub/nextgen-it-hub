@@ -78,6 +78,39 @@ export interface UserProfile {
     email: string;
     phone: string;
 }
+export interface OrderItem {
+    productId: bigint;
+    productTitle: string;
+    quantity: bigint;
+    price: bigint;
+}
+export interface Order {
+    id: bigint;
+    customerName: string;
+    customerPhone: string;
+    customerEmail: string;
+    addressStreet: string;
+    addressCity: string;
+    addressState: string;
+    addressPincode: string;
+    items: Array<OrderItem>;
+    totalAmount: bigint;
+    status: OrderStatus;
+    paymentMethod: string;
+    paymentStatus: string;
+    orderDate: Time;
+    trackingId: string;
+    notes: string;
+}
+export interface AppSettings {
+    razorpayKeyId: string;
+    razorpayKeySecret: string;
+    adsensePublisherId: string;
+    adsenseCode: string;
+    shipmentApiKey: string;
+    shipmentProvider: string;
+    shipmentApiUrl: string;
+}
 export enum DocumentCategory {
     pan = "pan",
     other = "other",
@@ -116,6 +149,13 @@ export enum SongStyle {
     devotional = "devotional",
     classical = "classical"
 }
+export enum OrderStatus {
+    pending = "pending",
+    confirmed = "confirmed",
+    shipped = "shipped",
+    delivered = "delivered",
+    cancelled = "cancelled"
+}
 export enum UserRole {
     admin = "admin",
     user = "user",
@@ -131,12 +171,15 @@ export interface backendInterface {
     clearCart(): Promise<void>;
     deleteDocumentCard(docCardId: bigint): Promise<void>;
     deleteJob(jobId: bigint): Promise<void>;
+    deleteOrder(orderId: bigint): Promise<void>;
     deleteProduct(productId: bigint): Promise<void>;
     deleteSong(songId: bigint): Promise<void>;
     getAllDocumentCards(): Promise<Array<DocumentCard>>;
     getAllJobs(): Promise<Array<Job>>;
+    getAllOrders(): Promise<Array<Order>>;
     getAllProducts(): Promise<Array<Product>>;
     getAllSongs(): Promise<Array<Song>>;
+    getAppSettings(): Promise<AppSettings | null>;
     getCallerUserProfile(): Promise<UserProfile | null>;
     getCallerUserRole(): Promise<UserRole>;
     getCart(): Promise<Array<CartItem>>;
@@ -144,6 +187,7 @@ export interface backendInterface {
     getDocumentCardsByCategory(category: DocumentCategory): Promise<Array<DocumentCard>>;
     getJob(jobId: bigint): Promise<Job>;
     getJobsBySector(sector: JobSector): Promise<Array<Job>>;
+    getOrder(orderId: bigint): Promise<Order>;
     getProduct(productId: bigint): Promise<Product>;
     getProductByTextId(id: string): Promise<Product>;
     getProductsByCategory(category: ProductCategory): Promise<Array<Product>>;
@@ -152,11 +196,14 @@ export interface backendInterface {
     getSongsByStyle(style: SongStyle): Promise<Array<Song>>;
     getUserProfile(user: Principal): Promise<UserProfile | null>;
     isCallerAdmin(): Promise<boolean>;
+    placeOrder(order: Order): Promise<bigint>;
     removeFromCart(productId: bigint): Promise<void>;
+    saveAppSettings(settings: AppSettings): Promise<void>;
     saveCallerUserProfile(profile: UserProfile): Promise<void>;
     saveSiteSettings(settings: SiteSettings): Promise<void>;
     updateDocumentCard(docCard: DocumentCard): Promise<void>;
     updateJob(job: Job): Promise<void>;
+    updateOrderStatus(orderId: bigint, status: OrderStatus, trackingId: string): Promise<void>;
     updateProduct(product: Product): Promise<void>;
     updateSong(song: Song): Promise<void>;
 }

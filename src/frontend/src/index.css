@@ -18,63 +18,64 @@
 
 @layer base {
   :root {
-    --radius: 1rem;
+    --radius: 0.75rem;
 
-    /* Navy/Teal color system */
-    --background: 0.97 0.008 220;
-    --foreground: 0.12 0.035 240;
+    /* Premium Light Theme */
+    --background: 0.97 0.004 220;
+    --foreground: 0.13 0.02 240;
     --card: 1 0 0;
-    --card-foreground: 0.12 0.035 240;
+    --card-foreground: 0.13 0.02 240;
     --popover: 1 0 0;
-    --popover-foreground: 0.12 0.035 240;
+    --popover-foreground: 0.13 0.02 240;
 
-    /* Primary = deep navy */
-    --primary: 0.185 0.055 240;
+    /* Primary = Flipkart Blue #2874F0 */
+    --primary: 0.52 0.22 260;
     --primary-foreground: 1 0 0;
 
-    /* Secondary = teal accent */
-    --secondary: 0.72 0.12 195;
-    --secondary-foreground: 0.12 0.04 220;
+    /* Secondary = Orange #FB641B */
+    --secondary: 0.67 0.19 45;
+    --secondary-foreground: 1 0 0;
 
     /* Muted */
-    --muted: 0.94 0.01 220;
-    --muted-foreground: 0.48 0.03 225;
+    --muted: 0.96 0.004 220;
+    --muted-foreground: 0.45 0.02 240;
 
-    /* Accent = teal */
-    --accent: 0.72 0.135 195;
-    --accent-foreground: 1 0 0;
+    /* Accent = Blue accent */
+    --accent: 0.95 0.04 260;
+    --accent-foreground: 0.52 0.22 260;
 
     /* Destructive */
     --destructive: 0.577 0.245 27;
     --destructive-foreground: 1 0 0;
 
     /* Borders */
-    --border: 0.88 0.02 220;
-    --input: 0.88 0.02 220;
-    --ring: 0.72 0.12 195;
+    --border: 0.9 0.01 220;
+    --input: 0.9 0.01 220;
+    --ring: 0.52 0.22 260;
 
     /* Charts */
-    --chart-1: 0.72 0.135 195;
-    --chart-2: 0.6 0.11 240;
-    --chart-3: 0.65 0.18 150;
+    --chart-1: 0.52 0.22 260;
+    --chart-2: 0.67 0.19 45;
+    --chart-3: 0.55 0.18 150;
     --chart-4: 0.75 0.16 60;
     --chart-5: 0.65 0.22 30;
 
     /* Sidebar */
-    --sidebar: 0.185 0.055 240;
+    --sidebar: 0.13 0.03 240;
     --sidebar-foreground: 0.95 0.01 220;
-    --sidebar-primary: 0.72 0.135 195;
+    --sidebar-primary: 0.52 0.22 260;
     --sidebar-primary-foreground: 1 0 0;
-    --sidebar-accent: 0.24 0.07 240;
+    --sidebar-accent: 0.2 0.04 240;
     --sidebar-accent-foreground: 0.95 0.01 220;
-    --sidebar-border: 0.28 0.06 240;
-    --sidebar-ring: 0.72 0.135 195;
+    --sidebar-border: 0.25 0.04 240;
+    --sidebar-ring: 0.52 0.22 260;
 
-    /* Custom nav/hero darks */
-    --navy-deep: 0.155 0.055 240;
-    --navy-dark: 0.12 0.04 245;
-    --teal: 0.72 0.135 195;
-    --teal-light: 0.82 0.12 195;
+    /* Custom theme variables (overridable via JS) */
+    --site-primary: #2874f0;
+    --site-accent: #fb641b;
+    --site-header-bg: #ffffff;
+    --site-footer-bg: #212121;
+    --site-bg: #f5f7fa;
   }
 
   * {
@@ -86,7 +87,21 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    background-color: var(--site-bg, #f5f7fa);
+    color: #212121;
     font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
   }
+}
+
+/* Marquee animation */
+@keyframes marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+.animate-marquee {
+  animation: marquee 20s linear infinite;
 }

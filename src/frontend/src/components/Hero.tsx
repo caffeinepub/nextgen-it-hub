@@ -1,13 +1,13 @@
 import { Button } from "@/components/ui/button";
 import {
-  ArrowRight,
   BookOpen,
   Brain,
   Briefcase,
-  CreditCard,
   FileText,
+  Home,
   Monitor,
   Music,
+  Phone,
   ShoppingBag,
   Sparkles,
 } from "lucide-react";
@@ -15,50 +15,86 @@ import { motion } from "motion/react";
 
 interface HeroProps {
   onNavigate: (section: string) => void;
+  activeSection: string;
 }
 
-const SECTION_CARDS = [
+const NAV_TABS = [
   {
-    icon: Briefcase,
-    label: "Job Updates",
-    desc: "Govt & private job alerts",
-    section: "jobs",
-    count: "10+ Jobs",
-    color: "#1FB6B2",
-    bg: "rgba(31,182,178,0.15)",
+    id: "home",
+    icon: Home,
+    label: "Home",
+    section: "home",
+    isZubeen: false,
   },
   {
-    icon: Brain,
-    label: "AI Documents",
-    desc: "AI-powered doc assistance",
-    section: "documents",
-    count: "Smart Guides",
-    color: "#6366F1",
-    bg: "rgba(99,102,241,0.15)",
+    id: "services",
+    icon: Monitor,
+    label: "IT Services",
+    section: "services",
+    isZubeen: false,
   },
   {
-    icon: CreditCard,
-    label: "Govt ID Portal",
-    desc: "Aadhaar, PAN, Passport & more",
-    section: "documents",
-    count: "500+ Docs",
-    color: "#10B981",
-    bg: "rgba(16,185,129,0.15)",
-  },
-  {
+    id: "store",
     icon: ShoppingBag,
     label: "E-Commerce",
-    desc: "Laptops, desktops & more",
     section: "store",
-    count: "12+ Products",
-    color: "#F59E0B",
-    bg: "rgba(245,158,11,0.15)",
+    isZubeen: false,
+  },
+  {
+    id: "jobs",
+    icon: Briefcase,
+    label: "Jobs Portal",
+    section: "jobs",
+    isZubeen: false,
+  },
+  {
+    id: "documents",
+    icon: FileText,
+    label: "Gov Docs",
+    section: "documents",
+    isZubeen: false,
+  },
+  {
+    id: "eforms",
+    icon: BookOpen,
+    label: "e-Forms",
+    section: "documents",
+    isZubeen: false,
+  },
+  {
+    id: "ai-docu",
+    icon: Brain,
+    label: "AI Docu",
+    section: "documents",
+    isZubeen: false,
+  },
+  {
+    id: "zubeen-garg",
+    icon: Music,
+    label: "Zubeen Garg",
+    section: "zubeen-garg",
+    isZubeen: true,
+  },
+  {
+    id: "contact",
+    icon: Phone,
+    label: "Contact",
+    section: "contact",
+    isZubeen: false,
   },
 ];
 
-export default function Hero({ onNavigate }: HeroProps) {
+export default function Hero({ onNavigate, activeSection }: HeroProps) {
   const goToZubeen = () => {
     window.location.assign("/zubeen-garg");
+  };
+
+  const handleTabClick = (tab: (typeof NAV_TABS)[0]) => {
+    if (tab.isZubeen) {
+      goToZubeen();
+    } else {
+      onNavigate(tab.section);
+    }
   };
 
   return (
@@ -171,7 +207,7 @@ export default function Hero({ onNavigate }: HeroProps) {
           </motion.div>
         </div>
 
-        {/* Section Navigation Preview Cards */}
+        {/* Tab-by-Tab Navigation Bar */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -179,163 +215,87 @@ export default function Hero({ onNavigate }: HeroProps) {
           className="mt-16"
         >
           <p
-            className="text-xs font-semibold uppercase tracking-wider mb-4"
+            className="text-xs font-semibold uppercase tracking-widest mb-4"
             style={{ color: "#8BA5BB" }}
           >
-            Quick Navigation
+            Explore All Sections
           </p>
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-            {SECTION_CARDS.map((card, i) => (
-              <motion.button
-                type="button"
-                key={card.label}
-                data-ocid={`hero.nav.${card.section}.card`}
-                onClick={() => onNavigate(card.section)}
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.5 + i * 0.08 }}
-                whileHover={{ scale: 1.04, y: -2 }}
-                whileTap={{ scale: 0.97 }}
-                className="group text-left rounded-2xl border transition-all duration-200"
-                style={{
-                  background: "rgba(255,255,255,0.05)",
-                  borderColor: `${card.color}33`,
-                  padding: "16px",
-                  minHeight: "100px",
-                }}
-              >
-                <div
-                  className="w-9 h-9 rounded-xl flex items-center justify-center mb-3"
-                  style={{ background: card.bg }}
-                >
-                  <card.icon size={18} style={{ color: card.color }} />
-                </div>
-                <div className="text-sm font-semibold text-white mb-0.5 leading-tight">
-                  {card.label}
-                </div>
-                <div className="text-[11px] mb-2" style={{ color: "#8BA5BB" }}>
-                  {card.desc}
-                </div>
-                <div
-                  className="flex items-center gap-1 text-[11px] font-medium"
-                  style={{ color: card.color }}
-                >
-                  {card.count} <ArrowRight size={10} />
-                </div>
-              </motion.button>
-            ))}
 
-            {/* Special Zubeen Garg Card */}
-            <motion.button
-              type="button"
-              data-ocid="hero.nav.zubeen.card"
-              onClick={goToZubeen}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 + 4 * 0.08 }}
-              whileHover={{ scale: 1.06, y: -3 }}
-              whileTap={{ scale: 0.97 }}
-              className="group text-left rounded-2xl border transition-all duration-200 relative overflow-hidden"
-              style={{
-                background:
-                  "linear-gradient(135deg, rgba(245,158,11,0.15), rgba(180,83,9,0.1))",
-                borderColor: "rgba(245,158,11,0.5)",
-                padding: "16px",
-                minHeight: "100px",
-                boxShadow: "0 0 15px rgba(245,158,11,0.15)",
-              }}
+          {/* Tab bar container */}
+          <div
+            className="p-2 rounded-2xl"
+            style={{
+              background: "rgba(255,255,255,0.05)",
+              border: "1px solid rgba(31,182,178,0.2)",
+              borderRadius: "16px",
+            }}
+          >
+            {/* Scrollable tab row */}
+            <div
+              className="flex gap-1 overflow-x-auto"
+              style={{ scrollbarWidth: "none" }}
+              data-ocid="hero.nav.tab"
             >
-              <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center mb-3"
-                style={{ background: "rgba(245,158,11,0.2)" }}
-              >
-                <Music size={18} style={{ color: "#F59E0B" }} />
-              </div>
-              <div className="text-sm font-bold text-white mb-0.5 leading-tight">
-                Zubeen Garg
-              </div>
-              <div className="text-[11px] mb-2" style={{ color: "#FDE68A" }}>
-                Voice of Assam Tribute
-              </div>
-              <div
-                className="flex items-center gap-1 text-[11px] font-bold"
-                style={{ color: "#F59E0B" }}
-              >
-                <Sparkles size={10} /> 40,000+ Songs
-              </div>
-            </motion.button>
+              {NAV_TABS.map((tab, i) => {
+                const isActive =
+                  !tab.isZubeen &&
+                  (tab.id === activeSection ||
+                    (tab.section === activeSection &&
+                      ["documents", "eforms", "ai-docu"].includes(tab.id) &&
+                      activeSection === "documents"));
+
+                return (
+                  <motion.button
+                    type="button"
+                    key={tab.id}
+                    data-ocid={`hero.nav.${tab.id}.tab`}
+                    onClick={() => handleTabClick(tab)}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.45 + i * 0.05 }}
+                    whileHover={{ scale: 1.04 }}
+                    whileTap={{ scale: 0.96 }}
+                    className="flex-shrink-0 flex flex-col items-center gap-1.5 rounded-xl transition-all duration-200 cursor-pointer"
+                    style={{
+                      padding: "12px 16px",
+                      minWidth: "80px",
+                      ...(tab.isZubeen
+                        ? {
+                            background: "rgba(245,158,11,0.12)",
+                            color: "#F59E0B",
+                            border: "1px solid rgba(245,158,11,0.4)",
+                            boxShadow: "0 0 12px rgba(245,158,11,0.15)",
+                          }
+                        : isActive
+                          ? {
+                              background: "rgba(31,182,178,0.15)",
+                              color: "#1FB6B2",
+                              border: "2px solid #1FB6B2",
+                            }
+                          : {
+                              background: "transparent",
+                              color: "#8BA5BB",
+                              border: "1px solid transparent",
+                            }),
+                    }}
+                  >
+                    <tab.icon
+                      size={tab.isZubeen ? 20 : 18}
+                      style={{ flexShrink: 0 }}
+                    />
+                    <span
+                      className="text-xs leading-tight text-center whitespace-nowrap"
+                      style={{
+                        fontWeight: tab.isZubeen || isActive ? 700 : 500,
+                      }}
+                    >
+                      {tab.label}
+                    </span>
+                  </motion.button>
+                );
+              })}
+            </div>
           </div>
-        </motion.div>
-
-        {/* Original Overview cards */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.6 }}
-          className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8"
-        >
-          {[
-            {
-              icon: Monitor,
-              label: "IT Services",
-              desc: "Expert repairs & solutions",
-              section: "services",
-              count: "8+ Services",
-            },
-            {
-              icon: Briefcase,
-              label: "Jobs Portal",
-              desc: "Govt & private job alerts",
-              section: "jobs",
-              count: "10+ Jobs",
-            },
-            {
-              icon: ShoppingBag,
-              label: "E-Commerce",
-              desc: "Laptops, desktops & more",
-              section: "store",
-              count: "12+ Products",
-            },
-            {
-              icon: FileText,
-              label: "Gov Docs",
-              desc: "Document guidance hub",
-              section: "documents",
-              count: "30+ Guides",
-            },
-          ].map((card, i) => (
-            <button
-              type="button"
-              key={card.section}
-              data-ocid={`hero.overview.${card.section}.card`}
-              onClick={() => onNavigate(card.section)}
-              className="group text-left p-4 rounded-2xl border transition-all duration-200 hover:scale-105"
-              style={{
-                background: "rgba(255,255,255,0.05)",
-                borderColor: "rgba(31,182,178,0.2)",
-                animationDelay: `${i * 0.1}s`,
-              }}
-            >
-              <div
-                className="w-9 h-9 rounded-lg flex items-center justify-center mb-3"
-                style={{ background: "rgba(31,182,178,0.15)" }}
-              >
-                <card.icon size={18} style={{ color: "#1FB6B2" }} />
-              </div>
-              <div className="text-sm font-semibold text-white mb-0.5">
-                {card.label}
-              </div>
-              <div className="text-xs" style={{ color: "#8BA5BB" }}>
-                {card.desc}
-              </div>
-              <div
-                className="flex items-center gap-1 mt-2 text-xs font-medium"
-                style={{ color: "#1FB6B2" }}
-              >
-                {card.count} <ArrowRight size={11} />
-              </div>
-            </button>
-          ))}
         </motion.div>
       </div>
     </section>

@@ -1,8 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Menu, Music, Search, ShoppingCart, User, X, Zap } from "lucide-react";
+import { Menu, Music, Search, ShoppingCart, X, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useInternetIdentity } from "../hooks/useInternetIdentity";
 import { useGetCart } from "../hooks/useQueries";
 
 interface HeaderProps {
@@ -12,24 +11,35 @@ interface HeaderProps {
 }
 
 const NAV_LINKS = [
-  { id: "home", label: "Home" },
-  { id: "services", label: "IT Services" },
-  { id: "store", label: "E\u2011Commerce" },
-  { id: "jobs", label: "Jobs Portal" },
-  { id: "documents", label: "Gov Docs" },
-  { id: "contact", label: "Contact" },
+  { id: "home", label: "Home", route: "/" },
+  { id: "services", label: "IT Services", route: "/services" },
+  { id: "store", label: "E-Commerce", route: "/store" },
+  { id: "jobs", label: "Jobs Portal", route: "/jobs" },
+  { id: "documents", label: "Gov Docs", route: "/documents" },
+  { id: "contact", label: "Contact", route: "/contact" },
 ];
 
 export default function Header({
   activeSection,
-  onNavigate,
+  onNavigate: _onNavigate,
   onCartOpen,
 }: HeaderProps) {
-  const { identity, login, clear, isLoggingIn, isInitializing } =
-    useInternetIdentity();
   const { data: cartItems } = useGetCart();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [headerBg, setHeaderBg] = useState("#FFFFFF");
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("siteThemeColors");
+      if (saved) {
+        const c = JSON.parse(saved) as Record<string, string>;
+        if (c.headerBg) setHeaderBg(c.headerBg);
+      }
+    } catch (_e) {
+      // ignore
+    }
+  }, []);
 
   const cartCount =
     cartItems?.reduce((acc, item) => acc + Number(item.quantity), 0) ?? 0;
@@ -40,8 +50,12 @@ export default function Header({
     return () => window.removeEventListener("scroll", handler);
   }, []);
 
-  const handleNav = (section: string) => {
-    onNavigate(section);
+  const handleNavLink = (link: (typeof NAV_LINKS)[0]) => {
+    if (link.id === "home") {
+      window.location.href = "/";
+      return;
+    }
+    window.open(link.route, "_blank");
     setMobileOpen(false);
   };
 
@@ -50,39 +64,54 @@ export default function Header({
   };
 
   const goToZubeen = () => {
-    window.location.assign("/zubeen-garg");
+    window.open("/zubeen-garg", "_blank");
   };
+
+  const isDark =
+    headerBg !== "#FFFFFF" &&
+    headerBg.toLowerCase() !== "#fff" &&
+    headerBg.toLowerCase() !== "white";
+  const textColor = isDark ? "#FFFFFF" : "#212121";
+  const mutedColor = isDark ? "rgba(255,255,255,0.7)" : "#666666";
 
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         scrolled ? "shadow-nav" : ""
       }`}
-      style={{ background: "#0B1F2E" }}
+      style={{
+        background: headerBg,
+        borderBottom: "1px solid #E0E0E0",
+      }}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         {/* Logo */}
         <button
           type="button"
           data-ocid="header.home.link"
-          onClick={() => handleNav("home")}
+          onClick={() => {
+            window.location.href = "/";
+          }}
           className="flex items-center gap-2.5 flex-shrink-0"
         >
           <div
             className="w-9 h-9 rounded-lg flex items-center justify-center"
             style={{
-              background: "linear-gradient(135deg, #1FB6B2, #14B8A6)",
+              background: "linear-gradient(135deg, #2874F0, #1a56b0)",
             }}
           >
             <Zap size={18} className="text-white" />
           </div>
           <div className="hidden sm:block text-left">
-            <div className="text-white font-display font-bold text-base leading-tight">
+            <div
+              className="font-display font-bold text-base leading-tight"
+              style={{ color: textColor }}
+            >
               NextGen IT Hub
             </div>
             <div
               className="text-[10px] leading-tight"
-              style={{ color: "#8BA5BB" }}
+              style={{ color: mutedColor }}
             >
               Formerly Manash PC World
             </div>
@@ -91,7 +120,7 @@ export default function Header({
 
         {/* Center Nav */}
         <nav
-          className="hidden lg:flex items-center gap-1"
+          className="hidden lg:flex items-center gap-0.5"
           aria-label="Main Navigation"
         >
           {NAV_LINKS.map((link) => (
@@ -99,17 +128,20 @@ export default function Header({
               key={link.id}
               type="button"
               data-ocid={`nav.${link.id}.link`}
-              onClick={() => handleNav(link.id)}
-              className="px-3 py-1.5 rounded-lg text-sm font-medium transition-all"
+              onClick={() => handleNavLink(link)}
+              className="px-3 py-1.5 rounded-lg text-sm font-medium transition-all relative"
               style={{
-                color: activeSection === link.id ? "#1FB6B2" : "#C7D2E0",
-                borderBottom:
-                  activeSection === link.id
-                    ? "2px solid #1FB6B2"
-                    : "2px solid transparent",
+                color: activeSection === link.id ? "#2874F0" : textColor,
+                fontWeight: activeSection === link.id ? 700 : 500,
               }}
             >
               {link.label}
+              {activeSection === link.id && (
+                <span
+                  className="absolute bottom-0 left-3 right-3 h-0.5 rounded-full"
+                  style={{ background: "#2874F0" }}
+                />
+              )}
             </button>
           ))}
           {/* Zubeen Garg Nav Link */}
@@ -117,11 +149,11 @@ export default function Header({
             type="button"
             data-ocid="nav.zubeen.link"
             onClick={goToZubeen}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold transition-all"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold transition-all ml-1"
             style={{
-              color: "#F59E0B",
-              background: "rgba(245,158,11,0.08)",
-              border: "1px solid rgba(245,158,11,0.25)",
+              color: "#D97706",
+              background: "rgba(251,191,36,0.1)",
+              border: "1px solid rgba(251,191,36,0.3)",
             }}
           >
             <Music size={13} />
@@ -133,47 +165,12 @@ export default function Header({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="p-2 rounded-lg transition-colors"
-            style={{ color: "#C7D2E0" }}
+            className="p-2 rounded-lg transition-colors hover:bg-gray-100"
+            style={{ color: textColor }}
             aria-label="Search"
           >
             <Search size={18} />
           </button>
-
-          {/* Sign In */}
-          {isInitializing ? (
-            <div
-              className="w-20 h-8 rounded-lg animate-pulse"
-              style={{ background: "#1E3A52" }}
-            />
-          ) : identity ? (
-            <Button
-              data-ocid="header.signout.button"
-              onClick={clear}
-              size="sm"
-              variant="ghost"
-              className="text-sm gap-1.5"
-              style={{ color: "#C7D2E0" }}
-            >
-              <User size={15} />
-              <span className="hidden sm:inline">Sign Out</span>
-            </Button>
-          ) : (
-            <Button
-              data-ocid="header.signin.button"
-              onClick={login}
-              disabled={isLoggingIn}
-              size="sm"
-              variant="ghost"
-              className="text-sm gap-1.5"
-              style={{ color: "#C7D2E0" }}
-            >
-              <User size={15} />
-              <span className="hidden sm:inline">
-                {isLoggingIn ? "Signing in..." : "Sign In"}
-              </span>
-            </Button>
-          )}
 
           {/* Cart */}
           <Button
@@ -183,8 +180,8 @@ export default function Header({
             size="sm"
             className="relative gap-1.5 text-sm"
             style={{
-              borderColor: "#1FB6B2",
-              color: "#1FB6B2",
+              borderColor: "#2874F0",
+              color: "#2874F0",
               background: "transparent",
             }}
           >
@@ -193,7 +190,7 @@ export default function Header({
             {cartCount > 0 && (
               <Badge
                 className="absolute -top-2 -right-2 h-5 w-5 p-0 flex items-center justify-center text-[10px] rounded-full"
-                style={{ background: "#1FB6B2", color: "#fff" }}
+                style={{ background: "#FB641B", color: "#fff" }}
               >
                 {cartCount}
               </Badge>
@@ -207,7 +204,7 @@ export default function Header({
             variant="ghost"
             size="sm"
             className="hidden md:flex text-xs"
-            style={{ color: "#8BA5BB" }}
+            style={{ color: mutedColor }}
           >
             Admin
           </Button>
@@ -217,7 +214,7 @@ export default function Header({
             type="button"
             data-ocid="header.menu.toggle"
             className="lg:hidden p-2"
-            style={{ color: "#C7D2E0" }}
+            style={{ color: textColor }}
             onClick={() => setMobileOpen((p) => !p)}
             aria-label="Toggle menu"
           >
@@ -230,18 +227,18 @@ export default function Header({
       {mobileOpen && (
         <div
           className="lg:hidden px-4 pb-4 border-t"
-          style={{ background: "#0B1F2E", borderColor: "#1E3A52" }}
+          style={{ background: headerBg, borderColor: "#E0E0E0" }}
         >
           {NAV_LINKS.map((link) => (
             <button
               key={link.id}
               type="button"
               data-ocid={`mobile.nav.${link.id}.link`}
-              onClick={() => handleNav(link.id)}
+              onClick={() => handleNavLink(link)}
               className="block w-full text-left py-2.5 text-sm font-medium border-b"
               style={{
-                color: activeSection === link.id ? "#1FB6B2" : "#C7D2E0",
-                borderColor: "#1E3A52",
+                color: activeSection === link.id ? "#2874F0" : textColor,
+                borderColor: "#E0E0E0",
               }}
             >
               {link.label}
@@ -251,7 +248,7 @@ export default function Header({
             type="button"
             data-ocid="mobile.nav.zubeen.link"
             className="block w-full text-left py-2.5 text-sm font-bold border-b"
-            style={{ color: "#F59E0B", borderColor: "#1E3A52" }}
+            style={{ color: "#D97706", borderColor: "#E0E0E0" }}
             onClick={goToZubeen}
           >
             🎵 Zubeen Garg Tribute
@@ -259,7 +256,7 @@ export default function Header({
           <button
             type="button"
             className="block w-full text-left py-2.5 text-sm font-medium"
-            style={{ color: "#8BA5BB" }}
+            style={{ color: mutedColor }}
             onClick={goToAdmin}
           >
             Admin Panel

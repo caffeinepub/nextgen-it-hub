@@ -531,7 +531,7 @@ export default function ZubeenGargTribute() {
       </header>
 
       <div
-        className="relative py-12 px-4 text-center overflow-hidden"
+        className="relative py-12 px-4 overflow-hidden"
         style={{
           background:
             "radial-gradient(ellipse 80% 60% at 50% 0%, rgba(212,175,55,0.12) 0%, transparent 70%)",
@@ -541,30 +541,64 @@ export default function ZubeenGargTribute() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
+          className="max-w-3xl mx-auto flex flex-col sm:flex-row items-center gap-8"
         >
-          <div
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full mb-4 text-xs font-medium"
-            style={{
-              background: "rgba(212,175,55,0.1)",
-              border: "1px solid rgba(212,175,55,0.25)",
-              color: "#D4AF37",
-            }}
-          >
-            <Music size={12} /> Tribute to the Golden Voice
+          {/* Photo */}
+          <div className="flex-shrink-0 flex items-center justify-center">
+            <div
+              className="relative"
+              style={{
+                borderRadius: "50%",
+                padding: "4px",
+                background:
+                  "linear-gradient(135deg, #D4AF37, #B8860B, #D4AF37)",
+                boxShadow:
+                  "0 0 40px rgba(212,175,55,0.5), 0 0 80px rgba(212,175,55,0.2)",
+              }}
+            >
+              <img
+                src="/assets/generated/zubeen-garg-portrait.dim_600x700.jpg"
+                alt="Zubeen Garg — Voice of Assam"
+                className="w-44 h-44 sm:w-52 sm:h-52 rounded-full object-cover object-top"
+                style={{
+                  border: "3px solid #0F0B00",
+                }}
+              />
+            </div>
           </div>
-          <h2
-            className="text-3xl sm:text-4xl font-bold mb-3"
-            style={{
-              color: "#D4AF37",
-              textShadow: "0 0 40px rgba(212,175,55,0.3)",
-            }}
-          >
-            Zubeen Garg
-          </h2>
-          <p className="text-sm max-w-lg mx-auto" style={{ color: "#6B5B3A" }}>
-            Explore the vast catalogue of 40,000+ songs by the immortal voice of
-            Assam. Click any song card to play it.
-          </p>
+
+          {/* Text */}
+          <div className="text-center sm:text-left flex-1">
+            <div
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full mb-4 text-xs font-medium"
+              style={{
+                background: "rgba(212,175,55,0.1)",
+                border: "1px solid rgba(212,175,55,0.25)",
+                color: "#D4AF37",
+              }}
+            >
+              <Music size={12} /> Tribute to the Golden Voice
+            </div>
+            <h2
+              className="text-3xl sm:text-4xl font-bold mb-3"
+              style={{
+                color: "#D4AF37",
+                textShadow: "0 0 40px rgba(212,175,55,0.3)",
+              }}
+            >
+              Zubeen Garg
+            </h2>
+            <p
+              className="text-sm mb-2 font-medium"
+              style={{ color: "#B8953F" }}
+            >
+              ✨ Voice of Assam • Legendary Playback Singer • Music Director
+            </p>
+            <p className="text-sm max-w-lg" style={{ color: "#6B5B3A" }}>
+              Explore the vast catalogue of 40,000+ songs by the immortal voice
+              of Assam. Click any song card to play it.
+            </p>
+          </div>
         </motion.div>
       </div>
 

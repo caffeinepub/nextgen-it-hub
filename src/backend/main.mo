@@ -1,7 +1,7 @@
 import List "mo:core/List";
 import Nat "mo:core/Nat";
 import Map "mo:core/Map";
-import Order "mo:core/Order";
+import Ord "mo:core/Order";
 import Runtime "mo:core/Runtime";
 import Array "mo:core/Array";
 import Time "mo:core/Time";
@@ -16,7 +16,7 @@ actor {
   include MixinAuthorization(accessControlState);
   include MixinStorage();
 
-  // ── User Profile ─────────────────────────────────────────────────────────────
+  // ── User Profile ──────────────────────────────────────────────────────────────────────
   public type UserProfile = {
     name : Text;
     email : Text;
@@ -24,8 +24,8 @@ actor {
   };
   let userProfiles = Map.empty<Principal, UserProfile>();
 
-  // ── Products ──────────────────────────────────────────────────────────────────
-  type ProductCategory = { #laptops; #desktops; #accessories; #networking };
+  // ── Products ────────────────────────────────────────────────────────────────────────────
+  public type ProductCategory = { #laptops; #desktops; #accessories; #networking };
 
   public type Product = {
     id : Nat;
@@ -39,7 +39,7 @@ actor {
   };
 
   module Product {
-    public func compare(a : Product, b : Product) : Order.Order {
+    public func compare(a : Product, b : Product) : Ord.Order {
       Nat.compare(a.id, b.id);
     };
   };
@@ -47,8 +47,8 @@ actor {
   let products = Map.empty<Nat, Product>();
   var nextProductId = 1;
 
-  // ── Jobs ──────────────────────────────────────────────────────────────────────
-  type JobSector = { #government; #privateSector };
+  // ── Jobs ──────────────────────────────────────────────────────────────────────────────
+  public type JobSector = { #government; #privateSector };
 
   public type Job = {
     id : Nat;
@@ -65,7 +65,7 @@ actor {
   };
 
   module Job {
-    public func compare(a : Job, b : Job) : Order.Order {
+    public func compare(a : Job, b : Job) : Ord.Order {
       Nat.compare(a.id, b.id);
     };
   };
@@ -73,8 +73,8 @@ actor {
   let jobs = Map.empty<Nat, Job>();
   var nextJobId = 1;
 
-  // ── Document Cards ────────────────────────────────────────────────────────────
-  type DocumentCategory = { #aadhaar; #pan; #passport; #voter; #driving; #other };
+  // ── Document Cards ─────────────────────────────────────────────────────────────────
+  public type DocumentCategory = { #aadhaar; #pan; #passport; #voter; #driving; #other };
 
   public type DocumentCard = {
     id : Nat;
@@ -88,7 +88,7 @@ actor {
   };
 
   module DocumentCard {
-    public func compare(a : DocumentCard, b : DocumentCard) : Order.Order {
+    public func compare(a : DocumentCard, b : DocumentCard) : Ord.Order {
       Nat.compare(a.id, b.id);
     };
   };
@@ -96,17 +96,17 @@ actor {
   let documentCards = Map.empty<Nat, DocumentCard>();
   var nextDocCardId = 1;
 
-  // ── Cart ──────────────────────────────────────────────────────────────────────
+  // ── Cart ────────────────────────────────────────────────────────────────────────────
   public type CartItem = { productId : Nat; quantity : Nat };
   let carts = Map.empty<Principal, List.List<CartItem>>();
 
-  // ── Songs ─────────────────────────────────────────────────────────────────────
-  type SongStyle = {
+  // ── Songs ─────────────────────────────────────────────────────────────────────────
+  public type SongStyle = {
     #bihu; #romantic; #modern; #folk; #devotional;
     #patriotic; #sad; #dance; #classical; #children;
   };
 
-  type SongLanguage = { #assamese; #hindi; #bengali; #bodo; #nepali; #mixed };
+  public type SongLanguage = { #assamese; #hindi; #bengali; #bodo; #nepali; #mixed };
 
   public type Song = {
     id : Nat;
@@ -121,7 +121,7 @@ actor {
   };
 
   module Song {
-    public func compare(a : Song, b : Song) : Order.Order {
+    public func compare(a : Song, b : Song) : Ord.Order {
       Nat.compare(a.id, b.id);
     };
   };
@@ -129,7 +129,7 @@ actor {
   let songs = Map.empty<Nat, Song>();
   var nextSongId = 1;
 
-  // ── Site Settings ─────────────────────────────────────────────────────────────
+  // ── Site Settings ─────────────────────────────────────────────────────────────────
   public type SiteSettings = {
     siteName : Text;
     tagline : Text;
@@ -142,9 +142,59 @@ actor {
   };
   var siteSettings : ?SiteSettings = null;
 
-  // ═══════════════════════════════════════════════════════════════════════════════
+  // ── Orders ─────────────────────────────────────────────────────────────────────────
+  public type OrderStatus = { #pending; #confirmed; #shipped; #delivered; #cancelled };
+
+  public type OrderItem = {
+    productId : Nat;
+    productTitle : Text;
+    quantity : Nat;
+    price : Nat;
+  };
+
+  public type Order = {
+    id : Nat;
+    customerName : Text;
+    customerPhone : Text;
+    customerEmail : Text;
+    addressStreet : Text;
+    addressCity : Text;
+    addressState : Text;
+    addressPincode : Text;
+    items : [OrderItem];
+    totalAmount : Nat;
+    status : OrderStatus;
+    paymentMethod : Text;
+    paymentStatus : Text;
+    orderDate : Time.Time;
+    trackingId : Text;
+    notes : Text;
+  };
+
+  module OrderModule {
+    public func compare(a : Order, b : Order) : Ord.Order {
+      Nat.compare(a.id, b.id);
+    };
+  };
+
+  let orders = Map.empty<Nat, Order>();
+  var nextOrderId = 1;
+
+  // ── App Settings ─────────────────────────────────────────────────────────────────
+  public type AppSettings = {
+    razorpayKeyId : Text;
+    razorpayKeySecret : Text;
+    adsensePublisherId : Text;
+    adsenseCode : Text;
+    shipmentApiKey : Text;
+    shipmentProvider : Text;
+    shipmentApiUrl : Text;
+  };
+  var appSettings : ?AppSettings = null;
+
+  // ════════════════════════════════════════════════════════════════════════════════
   // User Profile
-  // ═══════════════════════════════════════════════════════════════════════════════
+  // ════════════════════════════════════════════════════════════════════════════════
 
   public query ({ caller }) func getCallerUserProfile() : async ?UserProfile {
     if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
@@ -167,9 +217,9 @@ actor {
     userProfiles.add(caller, profile);
   };
 
-  // ═══════════════════════════════════════════════════════════════════════════════
-  // Products — admin auth handled in frontend, no backend checks
-  // ═══════════════════════════════════════════════════════════════════════════════
+  // ════════════════════════════════════════════════════════════════════════════════
+  // Products
+  // ════════════════════════════════════════════════════════════════════════════════
 
   public shared func addProduct(product : Product) : async Nat {
     let id = nextProductId;
@@ -178,7 +228,6 @@ actor {
     id;
   };
 
-  // True upsert: update if exists, insert as new if not found
   public shared func updateProduct(product : Product) : async () {
     if (products.containsKey(product.id)) {
       products.add(product.id, product);
@@ -190,7 +239,6 @@ actor {
   };
 
   public shared func deleteProduct(productId : Nat) : async () {
-    // Silently succeed if not found (seed data case)
     if (products.containsKey(productId)) {
       products.remove(productId);
     };
@@ -223,9 +271,9 @@ actor {
     };
   };
 
-  // ═══════════════════════════════════════════════════════════════════════════════
-  // Jobs — admin auth handled in frontend, no backend checks
-  // ═══════════════════════════════════════════════════════════════════════════════
+  // ════════════════════════════════════════════════════════════════════════════════
+  // Jobs
+  // ════════════════════════════════════════════════════════════════════════════════
 
   public shared func addJob(job : Job) : async Nat {
     let id = nextJobId;
@@ -234,7 +282,6 @@ actor {
     id;
   };
 
-  // True upsert: update if exists, insert as new if not found
   public shared func updateJob(job : Job) : async () {
     if (jobs.containsKey(job.id)) {
       jobs.add(job.id, job);
@@ -266,9 +313,9 @@ actor {
     jobs.values().toArray().filter(func(j) { j.sector == sector }).sort();
   };
 
-  // ═══════════════════════════════════════════════════════════════════════════════
-  // Document Cards — admin auth handled in frontend, no backend checks
-  // ═══════════════════════════════════════════════════════════════════════════════
+  // ════════════════════════════════════════════════════════════════════════════════
+  // Document Cards
+  // ════════════════════════════════════════════════════════════════════════════════
 
   public shared func addDocumentCard(docCard : DocumentCard) : async Nat {
     let id = nextDocCardId;
@@ -277,7 +324,6 @@ actor {
     id;
   };
 
-  // True upsert: update if exists, insert as new if not found
   public shared func updateDocumentCard(docCard : DocumentCard) : async () {
     if (documentCards.containsKey(docCard.id)) {
       documentCards.add(docCard.id, docCard);
@@ -309,9 +355,9 @@ actor {
     documentCards.values().toArray().filter(func(dc) { dc.category == category }).sort();
   };
 
-  // ═══════════════════════════════════════════════════════════════════════════════
-  // Cart — requires user login
-  // ═══════════════════════════════════════════════════════════════════════════════
+  // ════════════════════════════════════════════════════════════════════════════════
+  // Cart
+  // ════════════════════════════════════════════════════════════════════════════════
 
   public shared ({ caller }) func addToCart(productId : Nat, quantity : Nat) : async () {
     if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
@@ -371,9 +417,9 @@ actor {
     carts.remove(caller);
   };
 
-  // ═══════════════════════════════════════════════════════════════════════════════
-  // Songs — admin auth handled in frontend, no backend checks
-  // ═══════════════════════════════════════════════════════════════════════════════
+  // ════════════════════════════════════════════════════════════════════════════════
+  // Songs
+  // ════════════════════════════════════════════════════════════════════════════════
 
   public shared func addSong(song : Song) : async Nat {
     let id = nextSongId;
@@ -382,7 +428,6 @@ actor {
     id;
   };
 
-  // True upsert: update if exists, insert as new if not found
   public shared func updateSong(song : Song) : async () {
     if (songs.containsKey(song.id)) {
       songs.add(song.id, song);
@@ -414,9 +459,9 @@ actor {
     songs.values().toArray().filter(func(s) { s.style == style }).sort();
   };
 
-  // ═══════════════════════════════════════════════════════════════════════════════
-  // Site Settings — admin auth handled in frontend, no backend checks
-  // ═══════════════════════════════════════════════════════════════════════════════
+  // ════════════════════════════════════════════════════════════════════════════════
+  // Site Settings
+  // ════════════════════════════════════════════════════════════════════════════════
 
   public shared func saveSiteSettings(settings : SiteSettings) : async () {
     siteSettings := ?settings;
@@ -424,5 +469,54 @@ actor {
 
   public query func getSiteSettings() : async ?SiteSettings {
     siteSettings;
+  };
+
+  // ════════════════════════════════════════════════════════════════════════════════
+  // Orders
+  // ════════════════════════════════════════════════════════════════════════════════
+
+  public shared func placeOrder(order : Order) : async Nat {
+    let id = nextOrderId;
+    nextOrderId += 1;
+    orders.add(id, { order with id; orderDate = Time.now() });
+    id;
+  };
+
+  public query func getAllOrders() : async [Order] {
+    orders.values().toArray().sort();
+  };
+
+  public query func getOrder(orderId : Nat) : async Order {
+    switch (orders.get(orderId)) {
+      case (null) { Runtime.trap("Order does not exist") };
+      case (?o) { o };
+    };
+  };
+
+  public shared func updateOrderStatus(orderId : Nat, status : OrderStatus, trackingId : Text) : async () {
+    switch (orders.get(orderId)) {
+      case (null) { Runtime.trap("Order does not exist") };
+      case (?o) {
+        orders.add(orderId, { o with status; trackingId });
+      };
+    };
+  };
+
+  public shared func deleteOrder(orderId : Nat) : async () {
+    if (orders.containsKey(orderId)) {
+      orders.remove(orderId);
+    };
+  };
+
+  // ════════════════════════════════════════════════════════════════════════════════
+  // App Settings
+  // ════════════════════════════════════════════════════════════════════════════════
+
+  public shared func saveAppSettings(settings : AppSettings) : async () {
+    appSettings := ?settings;
+  };
+
+  public query func getAppSettings() : async ?AppSettings {
+    appSettings;
   };
 };

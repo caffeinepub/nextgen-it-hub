@@ -37,6 +37,15 @@ export interface AppSettings {
   shipmentApiUrl: string;
 }
 
+export interface PromoCode {
+  id: string;
+  code: string;
+  discountPercent: number;
+  description: string;
+  isActive: boolean;
+  minOrderAmount: number;
+}
+
 export enum OrderStatus {
   pending = "pending",
   confirmed = "confirmed",
@@ -48,7 +57,35 @@ export enum OrderStatus {
 // ---- localStorage persistence for orders ----
 const ORDERS_KEY = "nextgen_orders";
 const APP_SETTINGS_KEY = "nextgen_app_settings";
+const PROMO_CODES_KEY = "nextgen_promo_codes";
 let orderIdCounter = 1;
+
+const DEFAULT_PROMO_CODES: PromoCode[] = [
+  {
+    id: "pc_1",
+    code: "NEXTGEN10",
+    discountPercent: 10,
+    description: "10% off on all orders",
+    isActive: true,
+    minOrderAmount: 0,
+  },
+  {
+    id: "pc_2",
+    code: "SAVE20",
+    discountPercent: 20,
+    description: "20% off on orders above ₹500",
+    isActive: true,
+    minOrderAmount: 500,
+  },
+  {
+    id: "pc_3",
+    code: "WELCOME5",
+    discountPercent: 5,
+    description: "Welcome discount for new customers",
+    isActive: true,
+    minOrderAmount: 0,
+  },
+];
 
 function loadOrders(): Order[] {
   try {
@@ -166,4 +203,54 @@ export function saveAppSettingsLocal(settings: AppSettings): void {
   } catch {
     // ignore
   }
+}
+
+// ---- Promo Codes (localStorage) ----
+
+export function getAllPromoCodesLocal(): PromoCode[] {
+  try {
+    const raw = localStorage.getItem(PROMO_CODES_KEY);
+    if (!raw) return DEFAULT_PROMO_CODES;
+    const parsed = JSON.parse(raw) as PromoCode[];
+    return parsed.length > 0 ? parsed : DEFAULT_PROMO_CODES;
+  } catch {
+    return DEFAULT_PROMO_CODES;
+  }
+}
+
+export function savePromoCodeLocal(code: PromoCode): void {
+  try {
+    const all = getAllPromoCodesLocal();
+    const idx = all.findIndex((p) => p.id === code.id);
+    if (idx >= 0) {
+      all[idx] = code;
+    } else {
+      all.push(code);
+    }
+    localStorage.setItem(PROMO_CODES_KEY, JSON.stringify(all));
+  } catch {
+    // ignore
+  }
+}
+
+export function deletePromoCodeLocal(id: string): void {
+  try {
+    const all = getAllPromoCodesLocal().filter((p) => p.id !== id);
+    localStorage.setItem(PROMO_CODES_KEY, JSON.stringify(all));
+  } catch {
+    // ignore
+  }
+}
+
+export function validatePromoCodeLocal(
+  code: string,
+  orderTotal: number,
+): PromoCode | null {
+  const all = getAllPromoCodesLocal();
+  const found = all.find(
+    (p) => p.code.toUpperCase() === code.toUpperCase() && p.isActive,
+  );
+  if (!found) return null;
+  if (orderTotal < found.minOrderAmount) return null;
+  return found;
 }

@@ -16,7 +16,7 @@ import {
   MapPin,
 } from "lucide-react";
 import { motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { JobSector } from "../backend";
 import type { Job } from "../backend";
 import { useGetAllJobs } from "../hooks/useQueries";
@@ -33,15 +33,31 @@ const SECTOR_TABS = [
   { label: "Private Sector", value: JobSector.privateSector },
 ];
 
-export default function JobsSection() {
-  const [activeSector, setActiveSector] = useState<string>("all");
+interface JobsSectionProps {
+  initialSector?: string;
+}
+
+export default function JobsSection({ initialSector }: JobsSectionProps) {
+  const [activeSector, setActiveSector] = useState<string>(
+    initialSector ?? "all",
+  );
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const { data: jobs, isLoading } = useGetAllJobs();
 
+  // Sync when parent changes the sector (via sub-nav)
+  useEffect(() => {
+    if (initialSector !== undefined) {
+      setActiveSector(initialSector);
+    }
+  }, [initialSector]);
+
   const filtered =
-    jobs?.filter((j) =>
-      activeSector === "all" ? true : j.sector === activeSector,
-    ) ?? [];
+    jobs?.filter((j) => {
+      if (activeSector === "all") return true;
+      // Handle custom tabs that don't map to sector: featured, urgent
+      if (activeSector === "featured" || activeSector === "urgent") return true; // show all for now
+      return j.sector === activeSector;
+    }) ?? [];
 
   return (
     <section id="jobs" className="py-20" style={{ background: "#F7F9FC" }}>

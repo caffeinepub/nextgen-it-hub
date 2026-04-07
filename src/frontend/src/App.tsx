@@ -14,6 +14,7 @@ import Header from "./components/Header";
 import Hero from "./components/Hero";
 import ITServices from "./components/ITServices";
 import JobsSection from "./components/JobsSection";
+import NextGenBanner from "./components/NextGenBanner";
 import StoreSection from "./components/StoreSection";
 import { CartProvider } from "./contexts/CartContext";
 import AdminPanel from "./pages/AdminPanel";
@@ -82,6 +83,7 @@ function MainApp() {
         onNavigate={handleNavigate}
         onCartOpen={() => setCartOpen(true)}
       />
+      <NextGenBanner />
 
       <main>
         <Hero onNavigate={handleNavigate} activeSection="home" />
@@ -250,7 +252,7 @@ const AUTHORISED_ORGS = [
   {
     id: "protean",
     name: "Protean PAN",
-    emoji: "🪪",
+    emoji: "🪧",
     color: "#1A6B3C",
     desc: "Authorised Protean (NSDL) PAN Centre",
   },
@@ -299,7 +301,7 @@ function WeAreAuthorisedSection() {
               boxShadow: "0 4px 20px rgba(255,165,0,0.35)",
             }}
           >
-            ✦ We Are Authorised ✦
+            ❆ We Are Authorised ❆
           </div>
           <h2
             className="font-bold text-3xl sm:text-4xl mb-3"
@@ -423,7 +425,7 @@ function WeAreAuthorisedSection() {
                       />
                     ) : (
                       <div className="text-center p-3">
-                        <div className="text-2xl mb-1">🪪</div>
+                        <div className="text-2xl mb-1">🪧</div>
                         <p className="text-xs" style={{ color: "#BBB" }}>
                           Certificate {idx + 1}
                         </p>
@@ -466,6 +468,61 @@ function WeAreAuthorisedSection() {
   );
 }
 
+// --- Jobs Page Sub-Navigation ---
+const JOBS_NAV_TABS = [
+  { label: "📋 All Jobs", value: "all" },
+  { label: "🏛️ Government", value: "government" },
+  { label: "🏢 Private Sector", value: "privateSector" },
+  { label: "⭐ Featured", value: "featured" },
+  { label: "⚡ Urgent", value: "urgent" },
+];
+
+function JobsPageNav({
+  active,
+  onChange,
+}: {
+  active: string;
+  onChange: (val: string) => void;
+}) {
+  return (
+    <nav
+      data-ocid="jobs.subnav.panel"
+      className="w-full overflow-x-auto scrollbar-none"
+      style={{
+        background: "#0B1F2E",
+        borderBottom: "2px solid rgba(212,175,55,0.4)",
+      }}
+    >
+      <div className="flex items-center gap-1 px-4 py-3 min-w-max mx-auto max-w-7xl">
+        {JOBS_NAV_TABS.map((tab) => (
+          <button
+            key={tab.value}
+            type="button"
+            data-ocid={`jobs.subnav.${tab.value}.tab`}
+            onClick={() => onChange(tab.value)}
+            className="px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap"
+            style={{
+              background:
+                active === tab.value
+                  ? "linear-gradient(135deg, #D4AF37, #FFD700)"
+                  : "rgba(255,255,255,0.07)",
+              color:
+                active === tab.value ? "#1a1a2e" : "rgba(255,255,255,0.75)",
+              fontWeight: active === tab.value ? "700" : "500",
+              border:
+                active === tab.value
+                  ? "none"
+                  : "1px solid rgba(255,255,255,0.1)",
+            }}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
 // --- Standalone page wrappers ---
 function StorePage() {
   const [cartOpen, setCartOpen] = useState(false);
@@ -486,7 +543,8 @@ function StorePage() {
         onNavigate={handleNavigate}
         onCartOpen={() => setCartOpen(true)}
       />
-      <main className="pt-16">
+      <NextGenBanner />
+      <main>
         <StoreSection onCartOpen={() => setCartOpen(true)} />
       </main>
       <Footer onNavigate={handleNavigate} />
@@ -497,6 +555,8 @@ function StorePage() {
 }
 
 function JobsPage() {
+  const [activeSector, setActiveSector] = useState("all");
+
   const handleNavigate = useCallback((section: string) => {
     if (section === "admin") {
       window.location.href = "/admin";
@@ -504,6 +564,16 @@ function JobsPage() {
     }
     window.open(`/${section}`, "_blank");
   }, []);
+
+  const handleSectorChange = (val: string) => {
+    setActiveSector(val);
+    // Scroll to jobs section smoothly
+    setTimeout(() => {
+      const el = document.getElementById("jobs");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
+  };
+
   return (
     <div
       className="min-h-screen"
@@ -514,8 +584,10 @@ function JobsPage() {
         onNavigate={handleNavigate}
         onCartOpen={() => {}}
       />
-      <main className="pt-16">
-        <JobsSection />
+      <NextGenBanner />
+      <JobsPageNav active={activeSector} onChange={handleSectorChange} />
+      <main>
+        <JobsSection initialSector={activeSector} />
       </main>
       <Footer onNavigate={handleNavigate} />
       <ChatBot />
@@ -541,7 +613,8 @@ function DocumentsPage() {
         onNavigate={handleNavigate}
         onCartOpen={() => {}}
       />
-      <main className="pt-16">
+      <NextGenBanner />
+      <main>
         <DocumentHub />
       </main>
       <Footer onNavigate={handleNavigate} />
@@ -568,7 +641,8 @@ function ServicesPage() {
         onNavigate={handleNavigate}
         onCartOpen={() => {}}
       />
-      <main className="pt-16">
+      <NextGenBanner />
+      <main>
         <ITServices />
       </main>
       <Footer onNavigate={handleNavigate} />
@@ -602,7 +676,8 @@ function ContactPage() {
         onNavigate={handleNavigate}
         onCartOpen={() => {}}
       />
-      <main className="pt-16">
+      <NextGenBanner />
+      <main>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
           <div className="text-center mb-12">
             <div

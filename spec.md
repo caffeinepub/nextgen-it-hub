@@ -1,44 +1,37 @@
-# NextGen IT Hub
+# NextGen IT Hub — Version 13
 
 ## Current State
-- E-Commerce store with Flipkart-style UI, cart backed by backend (requires user login)
-- Cart panel has a simple checkout button with no address form
-- No order management — orders are not stored, admin cannot see orders
-- No invoice generation
-- No payment gateway integration
-- No Google AdSense integration
-- Admin panel has: Products, Jobs, Documents, Songs, Site Settings, Footer Settings, Theme Settings, Auth Certs
-- Zubeen Garg tribute page has a text-based hero with no real photo
-- Backend: Cart requires authenticated user (Principal-based)
+- Full e-commerce store with cart and multi-step checkout (CartPanel.tsx)
+- Jobs portal with sector tabs (all/government/private) and job detail popups
+- All pages (Store, Jobs, Documents, Services, Contact, Zubeen Garg) open in new tabs
+- Admin panel with full CRUD, orders management, site/theme/footer/auth certs settings
+- Each page has Header + Footer with premium golden footer design
+- Orders stored in localStorage, app settings stored in localStorage
+- No promo code functionality exists yet
+- Jobs page (/jobs) has sector filter tabs but NO navigation bar at top (no sub-navigation)
+- No NextGen IT Hub banner/poster strip below header on any page
 
 ## Requested Changes (Diff)
 
 ### Add
-- **Order type** in backend: stores customer name, phone, email, full address (street, city, state, pincode), items, total, status (pending/confirmed/shipped/delivered), timestamp, payment method, payment status
-- **placeOrder** backend function: no login required, anyone can place an order with address details
-- **getAllOrders** backend function: returns all orders (admin use)
-- **updateOrderStatus** backend function: admin can update order status and tracking info
-- **AppSettings** type in backend: paymentGatewayKey (Razorpay), adsenseCode, shipmentApiKey, shipmentProvider
-- **saveAppSettings / getAppSettings** backend functions
-- **Checkout form** in CartPanel: customer fills name, phone, email, full address with pincode before placing order
-- **Payment Gateway section**: Razorpay payment button shown at checkout (uses key from AppSettings, gracefully disabled if key not set)
-- **Orders tab** in Admin Panel: shows all orders with customer details, items, total, status; admin can update status
-- **Invoice generation**: clicking an order in admin shows a print-ready pre-filled invoice with order details, items, total, GST field, shipment info
-- **App Settings tab** in Admin Panel: admin can enter Razorpay key, AdSense code, shipment API key
-- **Google AdSense**: a placeholder script tag in index.html and a component that injects AdSense code from AppSettings
-- **Zubeen Garg hero photo**: real Zubeen Garg photo generated/used as background in the tribute page hero section
+1. **Promo Code system** — In CartPanel checkout step, add promo code input field with Apply button. User enters code, gets discount applied. Admin can manage promo codes (code, discount %, active/inactive) in Admin Panel under a new "Promo Codes" tab.
+2. **Jobs page sub-navigation** — On the /jobs page, add a highlighted navigation bar directly below the header with quick links: All Jobs | Government | Private Sector | Latest | Urgent Openings — styled like tabs with teal highlight.
+3. **NextGen IT Hub banner strip** — A visually prominent banner/poster strip that appears below the main header on every page (Store, Jobs, Documents, Services, Contact, Home). Shows NextGen IT Hub branding, tagline, and a promotional message. Use golden gradient styling consistent with the brand. This should appear just below the fixed header (after the 16px top padding), as a non-sticky announcement bar.
 
 ### Modify
-- CartPanel: replace direct checkout with address form flow (Step 1: review cart, Step 2: fill address + payment)
-- CartPanel: cart operations work without login (use anonymous/session-based approach — store cart in localStorage fallback)
-- Admin Panel: add "Orders" tab and "App Settings" tab to sidebar
-- ZubeenGargTribute: add real photo to the hero section background/profile area
+- CartPanel checkout: integrate promo code logic — show discount line in order summary when a valid promo is applied, update grand total accordingly.
+- Admin Panel: add "Promo Codes" tab with CRUD for promo codes.
+- All page wrappers (StorePage, JobsPage, DocumentsPage, ServicesPage, ContactPage, MainApp): add NextGenBanner component below Header.
+- Jobs page (/jobs): add JobsNavBar component above the JobsSection.
 
 ### Remove
-- Cart login requirement — cart should work for all visitors without Internet Identity
+- Nothing removed — all existing functionality preserved.
 
 ## Implementation Plan
-1. Regenerate backend with Order type, placeOrder/getAllOrders/updateOrderStatus, AppSettings save/get
-2. Update CartPanel: multi-step checkout with address form (name, phone, email, street, city, state, pincode), call placeOrder
-3. Generate Zubeen Garg photo via image generator
-4. Update frontend: Admin Orders tab, Admin App Settings tab, Invoice popup, Razorpay integration placeholder, AdSense placeholder in ZubeenGargTribute hero
+1. Add promo code storage to `localData.ts` (PromoCode type, localStorage CRUD functions).
+2. Add promo code hooks to `useQueries.ts` (useGetAllPromoCodes, useSavePromoCode, useDeletePromoCode, useValidatePromoCode).
+3. Create `NextGenBanner` component — a sticky/fixed announcement strip below header with golden gradient, "NextGen IT Hub" branding, and rotating promotional messages.
+4. Update `CartPanel.tsx` — add promo code input/apply in checkout step, show discount in order summary.
+5. Add "Promo Codes" tab in `AdminPanel.tsx` with CRUD UI.
+6. Update `App.tsx` — add NextGenBanner in every page wrapper (StorePage, JobsPage, DocumentsPage, ServicesPage, ContactPage, MainApp) and add JobsSubNav to JobsPage.
+7. Add Jobs sub-navigation bar in `JobsSection.tsx` or as a wrapper in the jobs page — with All Jobs, Government, Private Sector tabs highlighted.

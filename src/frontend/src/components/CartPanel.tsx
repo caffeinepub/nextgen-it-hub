@@ -20,6 +20,7 @@ import {
   Package,
   Plus,
   ShoppingBag,
+  Tag,
   Trash2,
   X,
 } from "lucide-react";
@@ -27,8 +28,12 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useCart } from "../contexts/CartContext";
-import { useGetAppSettings, usePlaceOrder } from "../hooks/useQueries";
-import type { Order } from "../utils/localData";
+import {
+  useGetAppSettings,
+  usePlaceOrder,
+  useValidatePromoCode,
+} from "../hooks/useQueries";
+import type { Order, PromoCode } from "../utils/localData";
 import { OrderStatus } from "../utils/localData";
 
 const INDIAN_STATES = [
@@ -121,13 +126,28 @@ export default function CartPanel({ isOpen, onClose }: CartPanelProps) {
   const [errors, setErrors] = useState<Partial<CheckoutForm>>({});
   const [placingOrder, setPlacingOrder] = useState(false);
   const [placedOrderId, setPlacedOrderId] = useState<bigint | null>(null);
+
+  // Promo code state
+  const [promoInput, setPromoInput] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState<PromoCode | null>(null);
+  const [promoError, setPromoError] = useState("");
+  const [promoLoading, setPromoLoading] = useState(false);
+
   const placeOrder = usePlaceOrder();
   const { data: appSettings } = useGetAppSettings();
+  const validatePromo = useValidatePromoCode();
 
-  const total = items.reduce(
+  const subtotal = items.reduce(
     (acc, item) => acc + Number(item.price) * item.quantity,
     0,
   );
+
+  const promoDiscount = appliedPromo
+    ? Math.round((subtotal * appliedPromo.discountPercent) / 100)
+    : 0;
+  const discountedSubtotal = subtotal - promoDiscount;
+  const gst = Math.round(discountedSubtotal * 0.18);
+  const grandTotal = discountedSubtotal + gst;
 
   const razorpayKeyId = appSettings?.razorpayKeyId ?? "";
   const hasRazorpay = razorpayKeyId.startsWith("rzp_");
@@ -148,29 +168,66 @@ export default function CartPanel({ isOpen, onClose }: CartPanelProps) {
     return Object.keys(errs).length === 0;
   };
 
-  const buildOrder = (paymentMethod: string, paymentStatus: string): Order => ({
-    id: 0n,
-    customerName: form.name,
-    customerPhone: form.phone,
-    customerEmail: form.email,
-    addressStreet: form.street,
-    addressCity: form.city,
-    addressState: form.state,
-    addressPincode: form.pincode,
-    items: items.map((item) => ({
-      productId: BigInt(item.productId),
-      productTitle: item.productTitle,
-      quantity: BigInt(item.quantity),
-      price: BigInt(item.price),
-    })),
-    totalAmount: BigInt(Math.round(total * 1.18)),
-    status: OrderStatus.pending,
-    paymentMethod,
-    paymentStatus,
-    orderDate: BigInt(Date.now()) * 1_000_000n,
-    trackingId: "",
-    notes: "",
-  });
+  const buildOrder = (paymentMethod: string, paymentStatus: string): Order => {
+    const promoNotes = appliedPromo
+      ? `Promo: ${appliedPromo.code}, Discount: \u20b9${promoDiscount}`
+      : "";
+    return {
+      id: 0n,
+      customerName: form.name,
+      customerPhone: form.phone,
+      customerEmail: form.email,
+      addressStreet: form.street,
+      addressCity: form.city,
+      addressState: form.state,
+      addressPincode: form.pincode,
+      items: items.map((item) => ({
+        productId: BigInt(item.productId),
+        productTitle: item.productTitle,
+        quantity: BigInt(item.quantity),
+        price: BigInt(item.price),
+      })),
+      totalAmount: BigInt(grandTotal),
+      status: OrderStatus.pending,
+      paymentMethod,
+      paymentStatus,
+      orderDate: BigInt(Date.now()) * 1_000_000n,
+      trackingId: "",
+      notes: promoNotes,
+    };
+  };
+
+  const handleApplyPromo = async () => {
+    if (!promoInput.trim()) return;
+    setPromoLoading(true);
+    setPromoError("");
+    try {
+      const result = await validatePromo.mutateAsync({
+        code: promoInput.trim(),
+        orderTotal: subtotal,
+      });
+      if (result) {
+        setAppliedPromo(result);
+        setPromoError("");
+        toast.success(
+          `${result.code} applied — ${result.discountPercent}% off!`,
+        );
+      } else {
+        setAppliedPromo(null);
+        setPromoError("Invalid or expired promo code");
+      }
+    } catch {
+      setPromoError("Could not validate promo code");
+    } finally {
+      setPromoLoading(false);
+    }
+  };
+
+  const handleRemovePromo = () => {
+    setAppliedPromo(null);
+    setPromoInput("");
+    setPromoError("");
+  };
 
   const handleCodOrder = async () => {
     setPlacingOrder(true);
@@ -204,7 +261,7 @@ export default function CartPanel({ isOpen, onClose }: CartPanelProps) {
       }
       const options = {
         key: razorpayKeyId,
-        amount: Math.round(total * 1.18) * 100,
+        amount: grandTotal * 100,
         currency: "INR",
         name: "NextGen IT Hub",
         description: `Order for ${itemCount} item(s)`,
@@ -259,6 +316,9 @@ export default function CartPanel({ isOpen, onClose }: CartPanelProps) {
       setForm(DEFAULT_FORM);
       setErrors({});
       setPlacedOrderId(null);
+      setAppliedPromo(null);
+      setPromoInput("");
+      setPromoError("");
     }
     onClose();
   };
@@ -464,7 +524,7 @@ export default function CartPanel({ isOpen, onClose }: CartPanelProps) {
                         Subtotal
                       </span>
                       <span className="font-bold" style={{ color: "#0B1F2E" }}>
-                        ₹{total.toLocaleString("en-IN")}
+                        ₹{subtotal.toLocaleString("en-IN")}
                       </span>
                     </div>
                     <div className="flex justify-between items-center mb-3">
@@ -472,7 +532,7 @@ export default function CartPanel({ isOpen, onClose }: CartPanelProps) {
                         GST (18%)
                       </span>
                       <span className="text-xs" style={{ color: "#94A3B8" }}>
-                        ₹{Math.round(total * 0.18).toLocaleString("en-IN")}
+                        ₹{Math.round(subtotal * 0.18).toLocaleString("en-IN")}
                       </span>
                     </div>
                     <div
@@ -486,7 +546,7 @@ export default function CartPanel({ isOpen, onClose }: CartPanelProps) {
                         className="font-bold text-xl"
                         style={{ color: "#0B1F2E" }}
                       >
-                        ₹{Math.round(total * 1.18).toLocaleString("en-IN")}
+                        ₹{Math.round(subtotal * 1.18).toLocaleString("en-IN")}
                       </span>
                     </div>
                     <Button
@@ -744,6 +804,112 @@ export default function CartPanel({ isOpen, onClose }: CartPanelProps) {
                     </div>
                   </div>
 
+                  {/* Promo Code */}
+                  <div>
+                    <h3
+                      className="font-bold text-sm mb-3 flex items-center gap-2"
+                      style={{ color: "#0B1F2E" }}
+                    >
+                      <span
+                        className="w-5 h-5 rounded-full flex items-center justify-center text-xs text-white font-bold"
+                        style={{ background: "#D97706" }}
+                      >
+                        2
+                      </span>
+                      Promo Code
+                      <span
+                        className="text-xs font-normal"
+                        style={{ color: "#94A3B8" }}
+                      >
+                        (Optional)
+                      </span>
+                    </h3>
+
+                    {appliedPromo ? (
+                      <div
+                        data-ocid="cart.promo.success_state"
+                        className="flex items-center justify-between p-3 rounded-xl border"
+                        style={{
+                          background: "rgba(16,185,129,0.06)",
+                          borderColor: "#10B981",
+                        }}
+                      >
+                        <div className="flex items-center gap-2">
+                          <Tag size={14} style={{ color: "#10B981" }} />
+                          <div>
+                            <p
+                              className="text-xs font-bold"
+                              style={{ color: "#065F46" }}
+                            >
+                              ✅ {appliedPromo.code} applied
+                            </p>
+                            <p className="text-xs" style={{ color: "#059669" }}>
+                              {appliedPromo.discountPercent}% off — save ₹
+                              {promoDiscount.toLocaleString("en-IN")}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          data-ocid="cart.promo.remove.button"
+                          onClick={handleRemovePromo}
+                          className="p-1 rounded-full hover:bg-red-50 transition-colors"
+                          style={{ color: "#EF4444" }}
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <div className="flex gap-2">
+                          <Input
+                            data-ocid="cart.promo.input"
+                            value={promoInput}
+                            onChange={(e) =>
+                              setPromoInput(e.target.value.toUpperCase())
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") handleApplyPromo();
+                            }}
+                            placeholder="Enter promo code..."
+                            className="flex-1"
+                            style={{
+                              borderColor: promoError ? "#EF4444" : undefined,
+                              fontFamily: "monospace",
+                              letterSpacing: "0.08em",
+                            }}
+                          />
+                          <Button
+                            type="button"
+                            data-ocid="cart.promo.apply.button"
+                            onClick={handleApplyPromo}
+                            disabled={promoLoading || !promoInput.trim()}
+                            className="px-4 rounded-lg flex-shrink-0"
+                            style={{ background: "#D97706", color: "#fff" }}
+                          >
+                            {promoLoading ? (
+                              <Loader2 size={14} className="animate-spin" />
+                            ) : (
+                              "Apply"
+                            )}
+                          </Button>
+                        </div>
+                        {promoError && (
+                          <p
+                            data-ocid="cart.promo.error_state"
+                            className="text-xs flex items-center gap-1"
+                            style={{ color: "#EF4444" }}
+                          >
+                            ❌ {promoError}
+                          </p>
+                        )}
+                        <p className="text-xs" style={{ color: "#94A3B8" }}>
+                          Try: NEXTGEN10, SAVE20, WELCOME5
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
                   {/* Payment Method */}
                   <div>
                     <h3
@@ -754,7 +920,7 @@ export default function CartPanel({ isOpen, onClose }: CartPanelProps) {
                         className="w-5 h-5 rounded-full flex items-center justify-center text-xs text-white font-bold"
                         style={{ background: "#1FB6B2" }}
                       >
-                        2
+                        3
                       </span>
                       Payment Method
                     </h3>
@@ -873,23 +1039,45 @@ export default function CartPanel({ isOpen, onClose }: CartPanelProps) {
                         </span>
                       </div>
                     ))}
+
                     <div
                       className="flex justify-between text-xs py-1 mt-1 pt-2 border-t"
-                      style={{ borderColor: "#E6ECF2", color: "#94A3B8" }}
+                      style={{ borderColor: "#E6ECF2", color: "#5B6776" }}
                     >
-                      <span>GST (18%)</span>
-                      <span>
-                        ₹{Math.round(total * 0.18).toLocaleString("en-IN")}
+                      <span>Subtotal</span>
+                      <span className="font-semibold">
+                        ₹{subtotal.toLocaleString("en-IN")}
                       </span>
                     </div>
+
+                    {appliedPromo && (
+                      <div
+                        className="flex justify-between text-xs py-1"
+                        style={{ color: "#059669" }}
+                      >
+                        <span>
+                          Promo Discount ({appliedPromo.discountPercent}%)
+                        </span>
+                        <span className="font-semibold">
+                          - ₹{promoDiscount.toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                    )}
+
                     <div
-                      className="flex justify-between font-bold pt-1"
-                      style={{ color: "#0B1F2E" }}
+                      className="flex justify-between text-xs py-1"
+                      style={{ color: "#94A3B8" }}
+                    >
+                      <span>GST (18%)</span>
+                      <span>₹{gst.toLocaleString("en-IN")}</span>
+                    </div>
+
+                    <div
+                      className="flex justify-between font-bold pt-1 mt-1 border-t"
+                      style={{ borderColor: "#E6ECF2", color: "#0B1F2E" }}
                     >
                       <span>Grand Total</span>
-                      <span>
-                        ₹{Math.round(total * 1.18).toLocaleString("en-IN")}
-                      </span>
+                      <span>₹{grandTotal.toLocaleString("en-IN")}</span>
                     </div>
                   </div>
 
@@ -906,9 +1094,9 @@ export default function CartPanel({ isOpen, onClose }: CartPanelProps) {
                         Processing...
                       </>
                     ) : form.paymentMethod === "online" && hasRazorpay ? (
-                      "Pay Online Now →"
+                      `Pay ₹${grandTotal.toLocaleString("en-IN")} Online →`
                     ) : (
-                      "Place Order (COD) →"
+                      `Place Order (COD) — ₹${grandTotal.toLocaleString("en-IN")} →`
                     )}
                   </Button>
                 </div>
@@ -940,6 +1128,12 @@ export default function CartPanel({ isOpen, onClose }: CartPanelProps) {
                       #{placedOrderId?.toString() ?? "--"}
                     </span>
                   </p>
+                  {appliedPromo && (
+                    <p className="text-xs mt-1" style={{ color: "#059669" }}>
+                      ✅ {appliedPromo.code} applied — ₹
+                      {promoDiscount.toLocaleString("en-IN")} saved!
+                    </p>
+                  )}
                   <p className="text-sm mt-2" style={{ color: "#5B6776" }}>
                     Humara team aapko confirm karne ke liye call karega.
                   </p>

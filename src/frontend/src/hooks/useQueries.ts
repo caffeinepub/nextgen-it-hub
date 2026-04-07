@@ -22,15 +22,19 @@ import {
   SEED_PRODUCTS,
   SEED_SONGS,
 } from "../data/seedData";
-import type { AppSettings, Order } from "../utils/localData";
+import type { AppSettings, Order, PromoCode } from "../utils/localData";
 import {
   OrderStatus,
   deleteOrderLocal,
+  deletePromoCodeLocal,
   getAllOrdersLocal,
+  getAllPromoCodesLocal,
   getAppSettingsLocal,
   placeOrderLocal,
   saveAppSettingsLocal,
+  savePromoCodeLocal,
   updateOrderStatusLocal,
+  validatePromoCodeLocal,
 } from "../utils/localData";
 import { useActor } from "./useActor";
 
@@ -43,7 +47,7 @@ export {
   SongLanguage,
   SongStyle,
 };
-export type { Song, SiteSettings, Order, AppSettings };
+export type { Song, SiteSettings, Order, AppSettings, PromoCode };
 
 export function useGetAllProducts() {
   const { actor, isFetching } = useActor();
@@ -492,5 +496,46 @@ export function useSaveAppSettings() {
       saveAppSettingsLocal(settings);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["appSettings"] }),
+  });
+}
+
+// ---- Promo Codes (localStorage-based) ----
+
+export function useGetAllPromoCodes() {
+  return useQuery<PromoCode[]>({
+    queryKey: ["promoCodes"],
+    queryFn: async () => getAllPromoCodesLocal(),
+    staleTime: 0,
+  });
+}
+
+export function useSavePromoCode() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (code: PromoCode) => {
+      savePromoCodeLocal(code);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["promoCodes"] }),
+  });
+}
+
+export function useDeletePromoCode() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      deletePromoCodeLocal(id);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["promoCodes"] }),
+  });
+}
+
+export function useValidatePromoCode() {
+  return useMutation({
+    mutationFn: async ({
+      code,
+      orderTotal,
+    }: { code: string; orderTotal: number }): Promise<PromoCode | null> => {
+      return validatePromoCodeLocal(code, orderTotal);
+    },
   });
 }

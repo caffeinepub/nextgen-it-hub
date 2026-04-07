@@ -49,6 +49,7 @@ import {
   Settings,
   Shield,
   ShoppingBag,
+  Tag,
   Trash2,
   Truck,
   User,
@@ -78,15 +79,18 @@ import {
   useDeleteJob,
   useDeleteOrder,
   useDeleteProduct,
+  useDeletePromoCode,
   useDeleteSong,
   useGetAllDocuments,
   useGetAllJobs,
   useGetAllOrders,
   useGetAllProducts,
+  useGetAllPromoCodes,
   useGetAllSongs,
   useGetAppSettings,
   useGetSiteSettings,
   useSaveAppSettings,
+  useSavePromoCode,
   useSaveSiteSettings,
   useUpdateDocument,
   useUpdateJob,
@@ -95,7 +99,7 @@ import {
   useUpdateSong,
 } from "../hooks/useQueries";
 import { formatDeadlineRelative, formatRupees } from "../utils/formatters";
-import type { AppSettings, Order } from "../utils/localData";
+import type { AppSettings, Order, PromoCode } from "../utils/localData";
 import { OrderStatus } from "../utils/localData";
 
 const ADMIN_USER = "admin";
@@ -3452,6 +3456,430 @@ function AppSettingsTab() {
   );
 }
 
+// ---- Promo Codes Tab ----
+function PromoCodesTab() {
+  const { data: promoCodes, isLoading } = useGetAllPromoCodes();
+  const savePromo = useSavePromoCode();
+  const deletePromo = useDeletePromoCode();
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingCode, setEditingCode] = useState<PromoCode | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  const DEFAULT_FORM: Omit<PromoCode, "id"> = {
+    code: "",
+    discountPercent: 10,
+    description: "",
+    isActive: true,
+    minOrderAmount: 0,
+  };
+  const [form, setForm] = useState<Omit<PromoCode, "id">>(DEFAULT_FORM);
+
+  const openAdd = () => {
+    setEditingCode(null);
+    setForm(DEFAULT_FORM);
+    setDialogOpen(true);
+  };
+
+  const openEdit = (pc: PromoCode) => {
+    setEditingCode(pc);
+    setForm({
+      code: pc.code,
+      discountPercent: pc.discountPercent,
+      description: pc.description,
+      isActive: pc.isActive,
+      minOrderAmount: pc.minOrderAmount,
+    });
+    setDialogOpen(true);
+  };
+
+  const handleSave = async () => {
+    if (!form.code.trim()) {
+      toast.error("Promo code required");
+      return;
+    }
+    if (form.discountPercent < 1 || form.discountPercent > 100) {
+      toast.error("Discount must be between 1-100%");
+      return;
+    }
+    const id = editingCode?.id ?? `pc_${Date.now()}`;
+    try {
+      await savePromo.mutateAsync({ id, ...form });
+      toast.success(editingCode ? "Promo code updated!" : "Promo code added!");
+      setDialogOpen(false);
+    } catch {
+      toast.error("Failed to save promo code");
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await deletePromo.mutateAsync(id);
+      toast.success("Promo code deleted");
+      setDeleteId(null);
+    } catch {
+      toast.error("Failed to delete promo code");
+    }
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h2 className="font-bold text-xl" style={{ color: "#0B1F2E" }}>
+            Promo Codes
+          </h2>
+          <p className="text-sm mt-1" style={{ color: "#8BA5BB" }}>
+            Manage discount codes for customers
+          </p>
+        </div>
+        <Button
+          data-ocid="admin.promocodes.add.button"
+          onClick={openAdd}
+          className="gap-1.5"
+          style={{ background: "#1FB6B2", color: "#fff" }}
+        >
+          <Plus size={15} />
+          Add Promo Code
+        </Button>
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div
+              key={`skel-${String(i)}`}
+              className="h-14 rounded-xl animate-pulse"
+              style={{ background: "#F0F4F8" }}
+            />
+          ))}
+        </div>
+      ) : (
+        <div
+          className="rounded-xl overflow-hidden border"
+          style={{ borderColor: "#E6ECF2" }}
+        >
+          <Table data-ocid="admin.promocodes.table">
+            <TableHeader>
+              <TableRow style={{ background: "#F7F9FC" }}>
+                <TableHead
+                  className="text-xs font-bold"
+                  style={{ color: "#5B6776" }}
+                >
+                  Code
+                </TableHead>
+                <TableHead
+                  className="text-xs font-bold"
+                  style={{ color: "#5B6776" }}
+                >
+                  Discount
+                </TableHead>
+                <TableHead
+                  className="text-xs font-bold"
+                  style={{ color: "#5B6776" }}
+                >
+                  Min Order
+                </TableHead>
+                <TableHead
+                  className="text-xs font-bold"
+                  style={{ color: "#5B6776" }}
+                >
+                  Description
+                </TableHead>
+                <TableHead
+                  className="text-xs font-bold"
+                  style={{ color: "#5B6776" }}
+                >
+                  Status
+                </TableHead>
+                <TableHead
+                  className="text-xs font-bold text-right"
+                  style={{ color: "#5B6776" }}
+                >
+                  Actions
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {(promoCodes ?? []).map((pc, i) => (
+                <TableRow
+                  key={pc.id}
+                  data-ocid={`admin.promocodes.row.${i + 1}`}
+                  style={{ borderColor: "#E6ECF2" }}
+                >
+                  <TableCell>
+                    <span
+                      className="font-mono font-bold text-sm px-2 py-1 rounded-lg"
+                      style={{
+                        background: "rgba(212,175,55,0.12)",
+                        color: "#B45309",
+                        letterSpacing: "0.06em",
+                      }}
+                    >
+                      {pc.code}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <span
+                      className="font-bold text-sm"
+                      style={{ color: "#10B981" }}
+                    >
+                      {pc.discountPercent}% OFF
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-sm" style={{ color: "#5B6776" }}>
+                    {pc.minOrderAmount > 0
+                      ? `₹${pc.minOrderAmount.toLocaleString("en-IN")}`
+                      : "No minimum"}
+                  </TableCell>
+                  <TableCell
+                    className="text-xs max-w-[180px] truncate"
+                    style={{ color: "#5B6776" }}
+                  >
+                    {pc.description}
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      className="text-xs"
+                      style={{
+                        background: pc.isActive
+                          ? "rgba(16,185,129,0.12)"
+                          : "rgba(239,68,68,0.12)",
+                        color: pc.isActive ? "#059669" : "#DC2626",
+                        border: "none",
+                      }}
+                    >
+                      {pc.isActive ? "Active" : "Inactive"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex items-center justify-end gap-1.5">
+                      <Button
+                        data-ocid={`admin.promocodes.edit.${i + 1}.button`}
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => openEdit(pc)}
+                        className="h-7 w-7 p-0"
+                        style={{ color: "#1FB6B2" }}
+                      >
+                        <Pencil size={13} />
+                      </Button>
+                      <Button
+                        data-ocid={`admin.promocodes.delete.${i + 1}.button`}
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setDeleteId(pc.id)}
+                        className="h-7 w-7 p-0"
+                        style={{ color: "#EF4444" }}
+                      >
+                        <Trash2 size={13} />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {(promoCodes ?? []).length === 0 && (
+                <TableRow>
+                  <TableCell
+                    colSpan={6}
+                    className="text-center py-10"
+                    data-ocid="admin.promocodes.empty_state"
+                    style={{ color: "#8BA5BB" }}
+                  >
+                    No promo codes yet. Click "Add Promo Code" to create one.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      {/* Add / Edit Dialog */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-w-md" data-ocid="admin.promocodes.dialog">
+          <DialogHeader>
+            <DialogTitle style={{ color: "#0B1F2E" }}>
+              {editingCode ? "Edit Promo Code" : "Add Promo Code"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 mt-2">
+            <div>
+              <Label
+                className="text-xs mb-1.5 block"
+                style={{ color: "#5B6776" }}
+              >
+                Promo Code *
+              </Label>
+              <Input
+                data-ocid="admin.promocodes.code.input"
+                value={form.code}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    code: e.target.value.toUpperCase().replace(/\s/g, ""),
+                  }))
+                }
+                placeholder="e.g. NEXTGEN10"
+                style={{ fontFamily: "monospace", letterSpacing: "0.08em" }}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label
+                  className="text-xs mb-1.5 block"
+                  style={{ color: "#5B6776" }}
+                >
+                  Discount % (1-100) *
+                </Label>
+                <Input
+                  data-ocid="admin.promocodes.percent.input"
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={form.discountPercent}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      discountPercent: Math.min(
+                        100,
+                        Math.max(1, Number.parseInt(e.target.value) || 1),
+                      ),
+                    }))
+                  }
+                />
+              </div>
+              <div>
+                <Label
+                  className="text-xs mb-1.5 block"
+                  style={{ color: "#5B6776" }}
+                >
+                  Min Order Amount (₹)
+                </Label>
+                <Input
+                  data-ocid="admin.promocodes.minorder.input"
+                  type="number"
+                  min={0}
+                  value={form.minOrderAmount}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      minOrderAmount: Math.max(
+                        0,
+                        Number.parseInt(e.target.value) || 0,
+                      ),
+                    }))
+                  }
+                  placeholder="0 = no minimum"
+                />
+              </div>
+            </div>
+            <div>
+              <Label
+                className="text-xs mb-1.5 block"
+                style={{ color: "#5B6776" }}
+              >
+                Description
+              </Label>
+              <Input
+                data-ocid="admin.promocodes.description.input"
+                value={form.description}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, description: e.target.value }))
+                }
+                placeholder="e.g. 10% off on all orders"
+              />
+            </div>
+            <div
+              className="flex items-center justify-between p-3 rounded-xl"
+              style={{ background: "#F7F9FC" }}
+            >
+              <div>
+                <p className="text-sm font-medium" style={{ color: "#0B1F2E" }}>
+                  Active
+                </p>
+                <p className="text-xs" style={{ color: "#8BA5BB" }}>
+                  Enable or disable this promo code
+                </p>
+              </div>
+              <Switch
+                data-ocid="admin.promocodes.active.switch"
+                checked={form.isActive}
+                onCheckedChange={(v) => setForm((f) => ({ ...f, isActive: v }))}
+              />
+            </div>
+          </div>
+          <DialogFooter className="mt-4 gap-2">
+            <Button
+              data-ocid="admin.promocodes.cancel.button"
+              variant="outline"
+              onClick={() => setDialogOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              data-ocid="admin.promocodes.save.button"
+              disabled={savePromo.isPending}
+              onClick={handleSave}
+              style={{ background: "#1FB6B2", color: "#fff" }}
+            >
+              {savePromo.isPending ? (
+                <Loader2 size={14} className="mr-1 animate-spin" />
+              ) : (
+                <Save size={14} className="mr-1" />
+              )}
+              {editingCode ? "Update" : "Add Code"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation */}
+      <Dialog
+        open={!!deleteId}
+        onOpenChange={(o) => {
+          if (!o) setDeleteId(null);
+        }}
+      >
+        <DialogContent
+          className="max-w-sm"
+          data-ocid="admin.promocodes.delete.dialog"
+        >
+          <DialogHeader>
+            <DialogTitle style={{ color: "#0B1F2E" }}>
+              Delete Promo Code?
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm mt-2" style={{ color: "#5B6776" }}>
+            This action cannot be undone. The promo code will be permanently
+            removed.
+          </p>
+          <DialogFooter className="mt-4 gap-2">
+            <Button
+              data-ocid="admin.promocodes.delete.cancel.button"
+              variant="outline"
+              onClick={() => setDeleteId(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              data-ocid="admin.promocodes.delete.confirm.button"
+              disabled={deletePromo.isPending}
+              onClick={() => deleteId && handleDelete(deleteId)}
+              style={{ background: "#EF4444", color: "#fff" }}
+            >
+              {deletePromo.isPending ? (
+                <Loader2 size={14} className="mr-1 animate-spin" />
+              ) : null}
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
 type TabId =
   | "dashboard"
   | "products"
@@ -3463,7 +3891,8 @@ type TabId =
   | "theme"
   | "authcerts"
   | "orders"
-  | "appsettings";
+  | "appsettings"
+  | "promocodes";
 
 const NAV_ITEMS: {
   id: TabId;
@@ -3481,6 +3910,7 @@ const NAV_ITEMS: {
   { id: "theme", label: "Theme Settings", icon: Palette },
   { id: "authcerts", label: "Auth Certs", icon: Shield },
   { id: "appsettings", label: "App Settings", icon: Key },
+  { id: "promocodes", label: "Promo Codes", icon: Tag },
 ];
 
 // ---- Main Admin Panel ----
@@ -3696,6 +4126,7 @@ export default function AdminPanel() {
             {activeTab === "theme" && <ThemeSettingsTab />}
             {activeTab === "authcerts" && <AuthCertsTab />}
             {activeTab === "appsettings" && <AppSettingsTab />}
+            {activeTab === "promocodes" && <PromoCodesTab />}
           </div>
         </div>
       </main>

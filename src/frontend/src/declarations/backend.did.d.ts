@@ -10,7 +10,26 @@ import type { ActorMethod } from '@icp-sdk/core/agent';
 import type { IDL } from '@icp-sdk/core/candid';
 import type { Principal } from '@icp-sdk/core/principal';
 
+export interface AppSettings {
+  'razorpayKeyId' : string,
+  'razorpayKeySecret' : string,
+  'shipmentProvider' : string,
+  'shipmentApiKey' : string,
+  'shipmentApiUrl' : string,
+  'adsenseCode' : string,
+  'adsensePublisherId' : string,
+}
 export interface CartItem { 'productId' : bigint, 'quantity' : bigint }
+export interface ContactSubmission {
+  'id' : bigint,
+  'subject' : string,
+  'name' : string,
+  'isRead' : boolean,
+  'email' : string,
+  'message' : string,
+  'timestamp' : bigint,
+  'phone' : string,
+}
 export interface DocumentCard {
   'id' : bigint,
   'title' : string,
@@ -43,6 +62,35 @@ export interface Job {
 }
 export type JobSector = { 'privateSector' : null } |
   { 'government' : null };
+export interface Order {
+  'id' : bigint,
+  'customerName' : string,
+  'status' : OrderStatus,
+  'paymentStatus' : string,
+  'paymentMethod' : string,
+  'customerPhone' : string,
+  'trackingId' : string,
+  'orderDate' : Time,
+  'addressCity' : string,
+  'totalAmount' : bigint,
+  'addressState' : string,
+  'notes' : string,
+  'items' : Array<OrderItem>,
+  'customerEmail' : string,
+  'addressStreet' : string,
+  'addressPincode' : string,
+}
+export interface OrderItem {
+  'productTitle' : string,
+  'productId' : bigint,
+  'quantity' : bigint,
+  'price' : bigint,
+}
+export type OrderStatus = { 'shipped' : null } |
+  { 'cancelled' : null } |
+  { 'pending' : null } |
+  { 'delivered' : null } |
+  { 'confirmed' : null };
 export interface Product {
   'id' : bigint,
   'title' : string,
@@ -58,14 +106,23 @@ export type ProductCategory = { 'laptops' : null } |
   { 'networking' : null } |
   { 'desktops' : null };
 export interface SiteSettings {
+  'socialYouTube' : string,
+  'socialWhatsApp' : string,
+  'socialInstagram' : string,
   'tagline' : string,
+  'socialFacebook' : string,
   'heroSubtitle' : string,
   'siteName' : string,
+  'googleMapsEmbed' : string,
   'contactEmail' : string,
   'announcementBanner' : string,
+  'adminPhotoUrl' : string,
   'heroTitle' : string,
+  'certificateUrls' : string,
   'contactAddress' : string,
   'contactPhone' : string,
+  'adminParagraph' : string,
+  'adminAchievements' : string,
 }
 export interface Song {
   'id' : bigint,
@@ -134,57 +191,54 @@ export interface _SERVICE {
   'addDocumentCard' : ActorMethod<[DocumentCard], bigint>,
   'addJob' : ActorMethod<[Job], bigint>,
   'addProduct' : ActorMethod<[Product], bigint>,
-  'addProductAndReturnId' : ActorMethod<[Product], bigint>,
   'addSong' : ActorMethod<[Song], bigint>,
   'addToCart' : ActorMethod<[bigint, bigint], undefined>,
   'assignCallerUserRole' : ActorMethod<[Principal, UserRole], undefined>,
   'clearCart' : ActorMethod<[], undefined>,
+  'deleteContactSubmission' : ActorMethod<[bigint], undefined>,
   'deleteDocumentCard' : ActorMethod<[bigint], undefined>,
   'deleteJob' : ActorMethod<[bigint], undefined>,
+  'deleteOrder' : ActorMethod<[bigint], undefined>,
   'deleteProduct' : ActorMethod<[bigint], undefined>,
   'deleteSong' : ActorMethod<[bigint], undefined>,
+  'getAllContactSubmissions' : ActorMethod<[], Array<ContactSubmission>>,
   'getAllDocumentCards' : ActorMethod<[], Array<DocumentCard>>,
   'getAllJobs' : ActorMethod<[], Array<Job>>,
+  'getAllOrders' : ActorMethod<[], Array<Order>>,
   'getAllProducts' : ActorMethod<[], Array<Product>>,
   'getAllSongs' : ActorMethod<[], Array<Song>>,
+  'getAppSettings' : ActorMethod<[], [] | [AppSettings]>,
   'getCallerUserProfile' : ActorMethod<[], [] | [UserProfile]>,
   'getCallerUserRole' : ActorMethod<[], UserRole>,
   'getCart' : ActorMethod<[], Array<CartItem>>,
   'getDocumentCard' : ActorMethod<[bigint], DocumentCard>,
-  'getDocumentCardByTextualId' : ActorMethod<[string], [] | [DocumentCard]>,
   'getDocumentCardsByCategory' : ActorMethod<
     [DocumentCategory],
     Array<DocumentCard>
   >,
-  'getDocumentCardsById' : ActorMethod<[bigint], Array<DocumentCard>>,
   'getJob' : ActorMethod<[bigint], Job>,
-  'getJobByTextualId' : ActorMethod<[string], [] | [Job]>,
-  'getJobsById' : ActorMethod<[bigint], Array<Job>>,
   'getJobsBySector' : ActorMethod<[JobSector], Array<Job>>,
+  'getOrder' : ActorMethod<[bigint], Order>,
   'getProduct' : ActorMethod<[bigint], Product>,
   'getProductByTextId' : ActorMethod<[string], Product>,
-  'getProductByTextualId' : ActorMethod<[string], [] | [Product]>,
   'getProductsByCategory' : ActorMethod<[ProductCategory], Array<Product>>,
-  'getProductsById' : ActorMethod<[bigint], Array<Product>>,
   'getSiteSettings' : ActorMethod<[], [] | [SiteSettings]>,
   'getSong' : ActorMethod<[bigint], Song>,
-  'getSongByTextualId' : ActorMethod<[string], [] | [Song]>,
-  'getSongsById' : ActorMethod<[bigint], Array<Song>>,
   'getSongsByStyle' : ActorMethod<[SongStyle], Array<Song>>,
   'getUserProfile' : ActorMethod<[Principal], [] | [UserProfile]>,
   'isCallerAdmin' : ActorMethod<[], boolean>,
+  'markContactSubmissionRead' : ActorMethod<[bigint], undefined>,
+  'placeOrder' : ActorMethod<[Order], bigint>,
   'removeFromCart' : ActorMethod<[bigint], undefined>,
+  'saveAppSettings' : ActorMethod<[AppSettings], undefined>,
   'saveCallerUserProfile' : ActorMethod<[UserProfile], undefined>,
+  'saveContactSubmission' : ActorMethod<[ContactSubmission], bigint>,
   'saveSiteSettings' : ActorMethod<[SiteSettings], undefined>,
   'updateDocumentCard' : ActorMethod<[DocumentCard], undefined>,
   'updateJob' : ActorMethod<[Job], undefined>,
+  'updateOrderStatus' : ActorMethod<[bigint, OrderStatus, string], undefined>,
   'updateProduct' : ActorMethod<[Product], undefined>,
   'updateSong' : ActorMethod<[Song], undefined>,
-  'upsertDocumentCard' : ActorMethod<[DocumentCard], undefined>,
-  'upsertJob' : ActorMethod<[Job], undefined>,
-  'upsertProduct' : ActorMethod<[Product], undefined>,
-  'upsertProductWithId' : ActorMethod<[Product], bigint>,
-  'upsertSong' : ActorMethod<[Song], undefined>,
 }
 export declare const idlService: IDL.ServiceClass;
 export declare const idlInitArgs: IDL.Type[];

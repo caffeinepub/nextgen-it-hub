@@ -1,0 +1,230 @@
+// Version: 1.0.0
+type AppSettings__813771059 =
+  {
+    adsenseCode : Text;
+    adsensePublisherId : Text;
+    razorpayKeyId : Text;
+    razorpayKeySecret : Text;
+    shipmentApiKey : Text;
+    shipmentApiUrl : Text;
+    shipmentProvider : Text
+  };
+type CartItem__113002840 = {productId : Nat; quantity : Nat};
+type ContactSubmission__390548495 =
+  {
+    email : Text;
+    id : Nat;
+    isRead : Bool;
+    message : Text;
+    name : Text;
+    phone : Text;
+    subject : Text;
+    timestamp : Int
+  };
+type Data__791452850<K, V> =
+  {var count : Nat__490723111; kvs : [var ?(K, V)]};
+type DocumentCard__106774432 =
+  {
+    category : DocumentCategory__674582606;
+    description : Text;
+    id : Nat;
+    officialLink : Text;
+    processingTime : Nat;
+    requirements : [Text];
+    steps : [Text];
+    title : Text
+  };
+type DocumentCategory__674582606 =
+  {#aadhaar; #driving; #other; #pan; #passport; #voter};
+type ExternalBlob__1048972286 = Blob;
+type Int__270357528 = Int__616954475;
+type Int__616954475 = Int;
+type Internal__8484328<K, V> =
+  {children : [var ?Node__46230540<K, V>]; data : Data__791452850<K, V>};
+type JobSector__54086841 = {#government; #privateSector};
+type Job__275356338 =
+  {
+    applicationDeadline : Time__900049286;
+    applyLink : Text;
+    description : Text;
+    eligibility : Text;
+    id : Nat;
+    location : Text;
+    organization : Text;
+    postedDate : Time__900049286;
+    salary : Nat;
+    sector : JobSector__54086841;
+    title : Text
+  };
+type Leaf__809889148<K, V> = {data : Data__791452850<K, V>};
+type List__415060402<T> = List__790383201<T>;
+type List__790383201<T> =
+  {
+    var blockIndex : Nat__490723111;
+    var blocks : [var [var ?T]];
+    var elementIndex : Nat__490723111
+  };
+type Map__158565046<K, V> = Map__297112838<K, V>;
+type Map__297112838<K, V> =
+  {var root : Node__46230540<K, V>; var size : Nat__490723111};
+type Map__605269027<K, V> = Map__158565046<K, V>;
+type Nat__490723111 = Nat__920180692;
+type Nat__920180692 = Nat;
+type Node__46230540<K, V> =
+  {#internal : Internal__8484328<K, V>; #leaf : Leaf__809889148<K, V>};
+type OrderItem__592186033 =
+  {price : Nat; productId : Nat; productTitle : Text; quantity : Nat};
+type OrderStatus__838108808 =
+  {#cancelled; #confirmed; #delivered; #pending; #shipped};
+type Order__762448211 =
+  {
+    addressCity : Text;
+    addressPincode : Text;
+    addressState : Text;
+    addressStreet : Text;
+    customerEmail : Text;
+    customerName : Text;
+    customerPhone : Text;
+    id : Nat;
+    items : [OrderItem__592186033];
+    notes : Text;
+    orderDate : Time__900049286;
+    paymentMethod : Text;
+    paymentStatus : Text;
+    status : OrderStatus__838108808;
+    totalAmount : Nat;
+    trackingId : Text
+  };
+type ProductCategory__686245569 =
+  {#accessories; #desktops; #laptops; #networking};
+type Product__853085059 =
+  {
+    category : ProductCategory__686245569;
+    description : Text;
+    id : Nat;
+    imageBlob : ?ExternalBlob__1048972286;
+    inStock : Bool;
+    price : Nat;
+    specs : [Text];
+    title : Text
+  };
+type SiteSettingsV1__10030661 =
+  {
+    announcementBanner : Text;
+    contactAddress : Text;
+    contactEmail : Text;
+    contactPhone : Text;
+    heroSubtitle : Text;
+    heroTitle : Text;
+    siteName : Text;
+    tagline : Text
+  };
+type SiteSettings__555417481 =
+  {
+    adminAchievements : Text;
+    adminParagraph : Text;
+    adminPhotoUrl : Text;
+    announcementBanner : Text;
+    certificateUrls : Text;
+    contactAddress : Text;
+    contactEmail : Text;
+    contactPhone : Text;
+    googleMapsEmbed : Text;
+    heroSubtitle : Text;
+    heroTitle : Text;
+    siteName : Text;
+    socialFacebook : Text;
+    socialInstagram : Text;
+    socialWhatsApp : Text;
+    socialYouTube : Text;
+    tagline : Text
+  };
+type SongLanguage__735483332 =
+  {#assamese; #bengali; #bodo; #hindi; #mixed; #nepali};
+type SongStyle__39818130 =
+  {
+    #bihu;
+    #children;
+    #classical;
+    #dance;
+    #devotional;
+    #folk;
+    #modern;
+    #patriotic;
+    #romantic;
+    #sad
+  };
+type Song__893888147 =
+  {
+    album : Text;
+    duration : Text;
+    id : Nat;
+    language : SongLanguage__735483332;
+    movie : Text;
+    style : SongStyle__39818130;
+    title : Text;
+    year : Nat;
+    youtubeId : Text
+  };
+type Time__796480547 = Int__270357528;
+type Time__900049286 = Time__796480547;
+type UserProfile__491224006 = {email : Text; name : Text; phone : Text};
+type UserRole__78968553 = {#admin; #guest; #user};
+actor {
+  stable accessControlState :
+    {
+      var adminAssigned : Bool;
+      userRoles : Map__605269027<Principal, UserRole__78968553>
+    };
+  stable var appSettings : ?AppSettings__813771059;
+  stable carts :
+    {
+      var root :
+        Node__46230540<Principal, List__415060402<CartItem__113002840>>;
+      var size : Nat__490723111
+    };
+  stable contactSubmissions :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?ContactSubmission__390548495]];
+      var elementIndex : Nat__490723111
+    };
+  stable documentCards :
+    {
+      var root : Node__46230540<Nat, DocumentCard__106774432>;
+      var size : Nat__490723111
+    };
+  stable jobs :
+    {
+      var root : Node__46230540<Nat, Job__275356338>;
+      var size : Nat__490723111
+    };
+  stable var nextContactSubmissionId : Nat;
+  stable var nextDocCardId : Nat;
+  stable var nextJobId : Nat;
+  stable var nextOrderId : Nat;
+  stable var nextProductId : Nat;
+  stable var nextSongId : Nat;
+  stable orders :
+    {
+      var root : Node__46230540<Nat, Order__762448211>;
+      var size : Nat__490723111
+    };
+  stable products :
+    {
+      var root : Node__46230540<Nat, Product__853085059>;
+      var size : Nat__490723111
+    };
+  stable var siteSettings : ?SiteSettingsV1__10030661;
+  stable var siteSettingsV2 : ?SiteSettings__555417481;
+  stable songs :
+    {
+      var root : Node__46230540<Nat, Song__893888147>;
+      var size : Nat__490723111
+    };
+  stable userProfiles :
+    {
+      var root : Node__46230540<Principal, UserProfile__491224006>;
+      var size : Nat__490723111
+    }
+};

@@ -15,6 +15,22 @@ export class ExternalBlob {
     withUploadProgress(onProgress: (percentage: number) => void): ExternalBlob;
 }
 export type Time = bigint;
+export interface ContactSubmission {
+    id: bigint;
+    subject: string;
+    name: string;
+    isRead: boolean;
+    email: string;
+    message: string;
+    timestamp: bigint;
+    phone: string;
+}
+export interface OrderItem {
+    productTitle: string;
+    productId: bigint;
+    quantity: bigint;
+    price: bigint;
+}
 export interface DocumentCard {
     id: bigint;
     title: string;
@@ -25,15 +41,51 @@ export interface DocumentCard {
     category: DocumentCategory;
     requirements: Array<string>;
 }
+export interface Order {
+    id: bigint;
+    customerName: string;
+    status: OrderStatus;
+    paymentStatus: string;
+    paymentMethod: string;
+    customerPhone: string;
+    trackingId: string;
+    orderDate: Time;
+    addressCity: string;
+    totalAmount: bigint;
+    addressState: string;
+    notes: string;
+    items: Array<OrderItem>;
+    customerEmail: string;
+    addressStreet: string;
+    addressPincode: string;
+}
+export interface AppSettings {
+    razorpayKeyId: string;
+    razorpayKeySecret: string;
+    shipmentProvider: string;
+    shipmentApiKey: string;
+    shipmentApiUrl: string;
+    adsenseCode: string;
+    adsensePublisherId: string;
+}
 export interface SiteSettings {
+    socialYouTube: string;
+    socialWhatsApp: string;
+    socialInstagram: string;
     tagline: string;
+    socialFacebook: string;
     heroSubtitle: string;
     siteName: string;
+    googleMapsEmbed: string;
     contactEmail: string;
     announcementBanner: string;
+    adminPhotoUrl: string;
     heroTitle: string;
+    certificateUrls: string;
     contactAddress: string;
     contactPhone: string;
+    adminParagraph: string;
+    adminAchievements: string;
 }
 export interface Job {
     id: bigint;
@@ -78,39 +130,6 @@ export interface UserProfile {
     email: string;
     phone: string;
 }
-export interface OrderItem {
-    productId: bigint;
-    productTitle: string;
-    quantity: bigint;
-    price: bigint;
-}
-export interface Order {
-    id: bigint;
-    customerName: string;
-    customerPhone: string;
-    customerEmail: string;
-    addressStreet: string;
-    addressCity: string;
-    addressState: string;
-    addressPincode: string;
-    items: Array<OrderItem>;
-    totalAmount: bigint;
-    status: OrderStatus;
-    paymentMethod: string;
-    paymentStatus: string;
-    orderDate: Time;
-    trackingId: string;
-    notes: string;
-}
-export interface AppSettings {
-    razorpayKeyId: string;
-    razorpayKeySecret: string;
-    adsensePublisherId: string;
-    adsenseCode: string;
-    shipmentApiKey: string;
-    shipmentProvider: string;
-    shipmentApiUrl: string;
-}
 export enum DocumentCategory {
     pan = "pan",
     other = "other",
@@ -122,6 +141,13 @@ export enum DocumentCategory {
 export enum JobSector {
     privateSector = "privateSector",
     government = "government"
+}
+export enum OrderStatus {
+    shipped = "shipped",
+    cancelled = "cancelled",
+    pending = "pending",
+    delivered = "delivered",
+    confirmed = "confirmed"
 }
 export enum ProductCategory {
     laptops = "laptops",
@@ -149,13 +175,6 @@ export enum SongStyle {
     devotional = "devotional",
     classical = "classical"
 }
-export enum OrderStatus {
-    pending = "pending",
-    confirmed = "confirmed",
-    shipped = "shipped",
-    delivered = "delivered",
-    cancelled = "cancelled"
-}
 export enum UserRole {
     admin = "admin",
     user = "user",
@@ -169,11 +188,13 @@ export interface backendInterface {
     addToCart(productId: bigint, quantity: bigint): Promise<void>;
     assignCallerUserRole(user: Principal, role: UserRole): Promise<void>;
     clearCart(): Promise<void>;
+    deleteContactSubmission(id: bigint): Promise<void>;
     deleteDocumentCard(docCardId: bigint): Promise<void>;
     deleteJob(jobId: bigint): Promise<void>;
     deleteOrder(orderId: bigint): Promise<void>;
     deleteProduct(productId: bigint): Promise<void>;
     deleteSong(songId: bigint): Promise<void>;
+    getAllContactSubmissions(): Promise<Array<ContactSubmission>>;
     getAllDocumentCards(): Promise<Array<DocumentCard>>;
     getAllJobs(): Promise<Array<Job>>;
     getAllOrders(): Promise<Array<Order>>;
@@ -196,10 +217,12 @@ export interface backendInterface {
     getSongsByStyle(style: SongStyle): Promise<Array<Song>>;
     getUserProfile(user: Principal): Promise<UserProfile | null>;
     isCallerAdmin(): Promise<boolean>;
+    markContactSubmissionRead(id: bigint): Promise<void>;
     placeOrder(order: Order): Promise<bigint>;
     removeFromCart(productId: bigint): Promise<void>;
     saveAppSettings(settings: AppSettings): Promise<void>;
     saveCallerUserProfile(profile: UserProfile): Promise<void>;
+    saveContactSubmission(sub: ContactSubmission): Promise<bigint>;
     saveSiteSettings(settings: SiteSettings): Promise<void>;
     updateDocumentCard(docCard: DocumentCard): Promise<void>;
     updateJob(job: Job): Promise<void>;

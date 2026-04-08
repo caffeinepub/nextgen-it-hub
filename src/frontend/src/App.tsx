@@ -18,6 +18,8 @@ import NextGenBanner from "./components/NextGenBanner";
 import StoreSection from "./components/StoreSection";
 import { CartProvider } from "./contexts/CartContext";
 import AdminPanel from "./pages/AdminPanel";
+import FassaiRegistrationPage from "./pages/FassaiRegistrationPage";
+import UdyamRegistrationPage from "./pages/UdyamRegistrationPage";
 import ZubeenGargTribute from "./pages/ZubeenGargTribute";
 
 // Apply saved theme colors on load
@@ -659,18 +661,9 @@ function ContactPage() {
     }
     window.open(`/${section}`, "_blank");
   }, []);
-  useEffect(() => {
-    // Scroll to contact/footer on mount
-    setTimeout(() => {
-      const el = document.getElementById("contact");
-      if (el) el.scrollIntoView({ behavior: "smooth" });
-    }, 300);
-  }, []);
+
   return (
-    <div
-      className="min-h-screen"
-      style={{ background: "var(--site-bg, #F5F7FA)" }}
-    >
+    <div className="min-h-screen" style={{ background: "#F5F7FA" }}>
       <Header
         activeSection="contact"
         onNavigate={handleNavigate}
@@ -678,55 +671,663 @@ function ContactPage() {
       />
       <NextGenBanner />
       <main>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
-          <div className="text-center mb-12">
-            <div
-              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-3"
-              style={{ background: "#EBF3FE", color: "#2874F0" }}
-            >
-              Get In Touch
-            </div>
-            <h1
-              className="font-display text-4xl font-bold mb-4"
-              style={{ color: "#212121" }}
-            >
-              Contact NextGen IT Hub
-            </h1>
-            <p className="text-lg" style={{ color: "#666" }}>
-              We are here to help with all your IT needs.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-            {[
-              {
-                icon: "📍",
-                label: "Address",
-                value: "Main Market Road, Itanagar, Arunachal Pradesh – 791111",
-              },
-              { icon: "📞", label: "Phone", value: "+91 98640-00000" },
-              { icon: "📧", label: "Email", value: "info@nextgenithuib.in" },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="bg-white rounded-2xl p-6 text-center shadow-sm"
-                style={{ border: "1px solid #E0E0E0" }}
-              >
-                <div className="text-3xl mb-3">{item.icon}</div>
-                <div
-                  className="font-bold text-sm mb-1"
-                  style={{ color: "#2874F0" }}
-                >
-                  {item.label}
-                </div>
-                <div className="text-sm" style={{ color: "#666" }}>
-                  {item.value}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <ContactPageContent />
       </main>
       <Footer onNavigate={handleNavigate} />
+    </div>
+  );
+}
+
+// ---- Contact Page Full Content ----
+interface ContactCertItem {
+  id: string;
+  url: string;
+  title: string;
+}
+interface ContactSocial {
+  whatsapp: string;
+  youtube: string;
+  instagram: string;
+  facebook: string;
+}
+
+function ContactPageContent() {
+  // Load all admin-editable data from localStorage
+  const adminPhoto = localStorage.getItem("contactAdminPhoto") || "";
+  const heroParagraph =
+    localStorage.getItem("contactHeroParagraph") ||
+    "Welcome to Manash PC World — now NextGen IT Hub, your trusted digital partner in Nalbari, Assam. We provide computer sales, repair services, government document assistance, and much more.";
+  const aboutParagraph =
+    localStorage.getItem("contactAboutParagraph") ||
+    "Manash PC World, located in the heart of Nalbari, Assam, has been serving the local community with premium IT services since its inception. Our offline store, now operating as NextGen IT Hub, offers a wide range of computer hardware, software solutions, networking services, and government document assistance. We are officially authorised by leading national institutions including SBI, Airtel Payment Bank, Protean PAN, CSC, and Aadhaar, making us the most trusted IT service centre in Nalbari. Our mission is to bring cutting-edge technology and digital services to every household in Assam.";
+  const mapsEmbed =
+    localStorage.getItem("contactMapsEmbed") ||
+    `<iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d28646.16!2d91.4390!3d26.4490!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x375a8c1c1c1c1c1c%3A0x9e9e9e9e9e9e9e9e!2sNalbari%2C%20Assam%20781335!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin" width="100%" height="400" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>`;
+
+  const social: ContactSocial = (() => {
+    try {
+      const s = localStorage.getItem("contactSocialLinks");
+      if (s) return JSON.parse(s) as ContactSocial;
+    } catch {
+      /* ignore */
+    }
+    return { whatsapp: "", youtube: "", instagram: "", facebook: "" };
+  })();
+
+  const certificates: ContactCertItem[] = (() => {
+    try {
+      const s = localStorage.getItem("contactCertificates");
+      if (s) return JSON.parse(s) as ContactCertItem[];
+    } catch {
+      /* ignore */
+    }
+    return [];
+  })();
+
+  // Email form state
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    subject: "Service Inquiry",
+    message: "",
+  });
+  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.name || !formData.email || !formData.message) return;
+    setSubmitting(true);
+    setTimeout(() => {
+      // Save to localStorage contactSubmissions
+      try {
+        const existing = JSON.parse(
+          localStorage.getItem("contactSubmissions") || "[]",
+        ) as object[];
+        existing.unshift({
+          ...formData,
+          id: `sub_${Date.now()}`,
+          date: new Date().toISOString(),
+          isRead: false,
+        });
+        localStorage.setItem("contactSubmissions", JSON.stringify(existing));
+      } catch {
+        /* ignore */
+      }
+      setSubmitted(true);
+      setSubmitting(false);
+    }, 800);
+  };
+
+  return (
+    <div>
+      {/* ─── 1. HERO SECTION ─── */}
+      <section
+        className="py-16 px-4 sm:px-8"
+        style={{
+          background:
+            "linear-gradient(135deg, #0B1F2E 0%, #0E2A40 60%, #1a3a55 100%)",
+        }}
+      >
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            {/* Left: Hero text */}
+            <div>
+              <div
+                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-5"
+                style={{
+                  background: "rgba(212,175,55,0.15)",
+                  color: "#D4AF37",
+                  border: "1px solid rgba(212,175,55,0.3)",
+                }}
+              >
+                ✦ Our Offline Store
+              </div>
+              <h1 className="font-bold text-4xl sm:text-5xl text-white mb-2 leading-tight">
+                Manash PC World
+              </h1>
+              <p
+                className="text-lg font-semibold mb-6"
+                style={{ color: "#D4AF37" }}
+              >
+                Our Offline Store — NextGen IT Hub
+              </p>
+              <p
+                className="text-base leading-relaxed"
+                style={{ color: "#A8C0D6", maxWidth: "520px" }}
+              >
+                {heroParagraph}
+              </p>
+              <div className="mt-8 flex flex-wrap gap-4">
+                {social.whatsapp && (
+                  <a
+                    href={social.whatsapp}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-ocid="contact.hero.whatsapp.button"
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-full font-semibold text-sm transition-all hover:scale-105"
+                    style={{ background: "#25D366", color: "#fff" }}
+                  >
+                    📱 WhatsApp Us
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    document
+                      .getElementById("contact-form")
+                      ?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  data-ocid="contact.hero.message.button"
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-full font-semibold text-sm transition-all hover:scale-105"
+                  style={{
+                    background: "linear-gradient(135deg, #D4AF37, #FFD700)",
+                    color: "#0B1F2E",
+                  }}
+                >
+                  ✉️ Send a Message
+                </button>
+              </div>
+            </div>
+            {/* Right: Admin photo */}
+            <div className="flex justify-center lg:justify-end">
+              <div
+                className="relative"
+                style={{ width: "280px", height: "320px" }}
+              >
+                <div
+                  className="absolute inset-0 rounded-3xl"
+                  style={{
+                    background:
+                      "linear-gradient(135deg, rgba(212,175,55,0.3), rgba(212,175,55,0.05))",
+                    border: "2px solid rgba(212,175,55,0.4)",
+                  }}
+                />
+                {adminPhoto ? (
+                  <img
+                    src={adminPhoto}
+                    alt="Admin / Owner"
+                    className="relative z-10 w-full h-full object-cover rounded-3xl"
+                    style={{ padding: "6px" }}
+                  />
+                ) : (
+                  <div
+                    className="relative z-10 w-full h-full flex flex-col items-center justify-center rounded-3xl gap-3"
+                    style={{ padding: "6px" }}
+                  >
+                    <div className="text-6xl">👤</div>
+                    <p
+                      className="text-sm font-semibold"
+                      style={{ color: "#D4AF37" }}
+                    >
+                      Admin Photo
+                    </p>
+                    <p
+                      className="text-xs text-center px-4"
+                      style={{ color: "#8BA5BB" }}
+                    >
+                      Set from admin panel → Contact Page tab
+                    </p>
+                  </div>
+                )}
+                {/* Golden accent ring */}
+                <div
+                  className="absolute -inset-2 rounded-3xl -z-10"
+                  style={{
+                    background:
+                      "linear-gradient(135deg, rgba(212,175,55,0.2), transparent)",
+                    filter: "blur(12px)",
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── 2. ABOUT SECTION ─── */}
+      <section className="py-16 px-4 sm:px-8" style={{ background: "#fff" }}>
+        <div className="max-w-6xl mx-auto">
+          <div className="max-w-3xl mx-auto text-center">
+            <div
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-5"
+              style={{ background: "#EBF3FE", color: "#2874F0" }}
+            >
+              About Us
+            </div>
+            <h2
+              className="font-bold text-3xl sm:text-4xl mb-6"
+              style={{ color: "#0B1F2E" }}
+            >
+              NextGen IT Hub
+              <span
+                className="block text-xl font-normal mt-1"
+                style={{ color: "#888" }}
+              >
+                Formally Manash PC World
+              </span>
+            </h2>
+            <p
+              className="text-base leading-relaxed"
+              style={{ color: "#555", fontSize: "1.05rem" }}
+            >
+              {aboutParagraph}
+            </p>
+            {/* Quick stats row */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 mt-10">
+              {[
+                { value: "10+", label: "Years of Service" },
+                { value: "5000+", label: "Happy Customers" },
+                { value: "5", label: "Authorised Partners" },
+                { value: "Nalbari", label: "Assam, India" },
+              ].map((s) => (
+                <div
+                  key={s.label}
+                  className="rounded-2xl p-4 text-center"
+                  style={{ background: "#F5F8FF", border: "1px solid #E0EAFF" }}
+                >
+                  <div
+                    className="font-bold text-2xl mb-1"
+                    style={{ color: "#2874F0" }}
+                  >
+                    {s.value}
+                  </div>
+                  <div className="text-xs" style={{ color: "#888" }}>
+                    {s.label}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── 3. ACHIEVEMENTS / CERTIFICATES ─── */}
+      {certificates.length > 0 && (
+        <section
+          className="py-16 px-4 sm:px-8"
+          style={{ background: "#FFFDF4" }}
+        >
+          <div className="max-w-6xl mx-auto">
+            <div className="text-center mb-10">
+              <div
+                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-4"
+                style={{
+                  background: "linear-gradient(135deg, #FFD700, #FFA500)",
+                  color: "#0B1F2E",
+                }}
+              >
+                ❆ Admin Achievements ❆
+              </div>
+              <h2
+                className="font-bold text-3xl sm:text-4xl"
+                style={{ color: "#0B1F2E" }}
+              >
+                Our Certificates & Achievements
+              </h2>
+              <p className="mt-3 text-base" style={{ color: "#666" }}>
+                Official certifications and recognitions earned over the years
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {certificates.map((cert) => (
+                <div
+                  key={cert.id}
+                  data-ocid={`contact.cert.${cert.id}.card`}
+                  className="rounded-2xl overflow-hidden shadow-sm transition-all hover:-translate-y-1 hover:shadow-md"
+                  style={{ border: "1px solid #E8D98A", background: "#fff" }}
+                >
+                  <div className="aspect-video overflow-hidden bg-amber-50">
+                    {cert.url ? (
+                      <img
+                        src={cert.url}
+                        alt={cert.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-4xl">
+                        🏆
+                      </div>
+                    )}
+                  </div>
+                  <div className="px-4 py-3">
+                    <p
+                      className="font-semibold text-sm"
+                      style={{ color: "#0B1F2E" }}
+                    >
+                      {cert.title || "Certificate"}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ─── 4. GOOGLE MAPS ─── */}
+      <section className="py-16 px-4 sm:px-8" style={{ background: "#F0F4F8" }}>
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-8">
+            <div
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-4"
+              style={{ background: "#E8F5E9", color: "#2E7D32" }}
+            >
+              📍 Find Us
+            </div>
+            <h2 className="font-bold text-3xl" style={{ color: "#0B1F2E" }}>
+              Visit Our Store
+            </h2>
+            <p className="mt-2 text-base" style={{ color: "#666" }}>
+              Nalbari, Assam — Come visit us in person
+            </p>
+          </div>
+          <div
+            className="rounded-2xl overflow-hidden shadow-lg"
+            style={{ border: "2px solid #D4AF37" }}
+            // biome-ignore lint/security/noDangerouslySetInnerHtml: admin-controlled maps embed
+            dangerouslySetInnerHTML={{ __html: mapsEmbed }}
+          />
+        </div>
+      </section>
+
+      {/* ─── 5. SOCIAL LINKS ─── */}
+      <section
+        className="py-12 px-4 sm:px-8"
+        style={{ background: "linear-gradient(135deg, #0B1F2E, #0E2A40)" }}
+      >
+        <div className="max-w-4xl mx-auto text-center">
+          <h2 className="font-bold text-2xl text-white mb-2">
+            Connect With Us
+          </h2>
+          <p className="text-sm mb-8" style={{ color: "#8BA5BB" }}>
+            Follow us on social media to stay updated
+          </p>
+          <div className="flex flex-wrap justify-center gap-4">
+            {social.whatsapp && (
+              <a
+                href={social.whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-ocid="contact.social.whatsapp.button"
+                className="flex items-center gap-2 px-6 py-3 rounded-2xl font-semibold text-sm text-white transition-all hover:scale-105 hover:brightness-110"
+                style={{ background: "#25D366" }}
+              >
+                📱 WhatsApp
+              </a>
+            )}
+            {social.youtube && (
+              <a
+                href={social.youtube}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-ocid="contact.social.youtube.button"
+                className="flex items-center gap-2 px-6 py-3 rounded-2xl font-semibold text-sm text-white transition-all hover:scale-105 hover:brightness-110"
+                style={{ background: "#FF0000" }}
+              >
+                ▶️ YouTube
+              </a>
+            )}
+            {social.instagram && (
+              <a
+                href={social.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-ocid="contact.social.instagram.button"
+                className="flex items-center gap-2 px-6 py-3 rounded-2xl font-semibold text-sm text-white transition-all hover:scale-105 hover:brightness-110"
+                style={{
+                  background:
+                    "linear-gradient(135deg, #833ab4, #fd1d1d, #fcb045)",
+                }}
+              >
+                📸 Instagram
+              </a>
+            )}
+            {social.facebook && (
+              <a
+                href={social.facebook}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-ocid="contact.social.facebook.button"
+                className="flex items-center gap-2 px-6 py-3 rounded-2xl font-semibold text-sm text-white transition-all hover:scale-105 hover:brightness-110"
+                style={{ background: "#1877F2" }}
+              >
+                👍 Facebook
+              </a>
+            )}
+            {!social.whatsapp &&
+              !social.youtube &&
+              !social.instagram &&
+              !social.facebook && (
+                <p className="text-sm" style={{ color: "#8BA5BB" }}>
+                  Social links can be set by admin in Admin Panel → Contact Page
+                  tab
+                </p>
+              )}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── 6. EMAIL FORM ─── */}
+      <section
+        id="contact-form"
+        className="py-16 px-4 sm:px-8"
+        style={{ background: "#fff" }}
+      >
+        <div className="max-w-2xl mx-auto">
+          <div className="text-center mb-10">
+            <div
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-4"
+              style={{ background: "#EBF3FE", color: "#2874F0" }}
+            >
+              ✉️ Contact Form
+            </div>
+            <h2 className="font-bold text-3xl" style={{ color: "#0B1F2E" }}>
+              Send Us a Message
+            </h2>
+            <p className="mt-2 text-base" style={{ color: "#666" }}>
+              Fill in the form below and we'll get back to you as soon as
+              possible
+            </p>
+          </div>
+
+          {submitted ? (
+            <div
+              data-ocid="contact.form.success_state"
+              className="rounded-2xl p-10 text-center"
+              style={{ background: "#F0FFF4", border: "2px solid #86EFAC" }}
+            >
+              <div className="text-5xl mb-4">✅</div>
+              <h3
+                className="font-bold text-xl mb-2"
+                style={{ color: "#166534" }}
+              >
+                Message Sent Successfully!
+              </h3>
+              <p className="text-sm" style={{ color: "#22C55E" }}>
+                Thank you for reaching out. We will respond within 24 hours.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSubmitted(false);
+                  setFormData({
+                    name: "",
+                    email: "",
+                    phone: "",
+                    subject: "Service Inquiry",
+                    message: "",
+                  });
+                }}
+                className="mt-5 px-6 py-2 rounded-xl text-sm font-semibold"
+                style={{ background: "#22C55E", color: "#fff" }}
+              >
+                Send Another Message
+              </button>
+            </div>
+          ) : (
+            <form
+              data-ocid="contact.form"
+              onSubmit={handleSubmit}
+              className="rounded-2xl p-8 space-y-5"
+              style={{
+                background: "#F7F9FC",
+                border: "1px solid #E6ECF2",
+                boxShadow: "0 4px 30px rgba(0,0,0,0.06)",
+              }}
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <label
+                    htmlFor="cf-name"
+                    className="block text-sm font-semibold mb-1.5"
+                    style={{ color: "#0B1F2E" }}
+                  >
+                    Full Name *
+                  </label>
+                  <input
+                    id="cf-name"
+                    data-ocid="contact.form.name.input"
+                    type="text"
+                    required
+                    value={formData.name}
+                    onChange={(e) =>
+                      setFormData((f) => ({ ...f, name: e.target.value }))
+                    }
+                    placeholder="Your name"
+                    className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none focus:ring-2 transition-all"
+                    style={{
+                      border: "1px solid #D0DCE8",
+                      background: "#fff",
+                      color: "#0B1F2E",
+                    }}
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="cf-email"
+                    className="block text-sm font-semibold mb-1.5"
+                    style={{ color: "#0B1F2E" }}
+                  >
+                    Email Address *
+                  </label>
+                  <input
+                    id="cf-email"
+                    data-ocid="contact.form.email.input"
+                    type="email"
+                    required
+                    value={formData.email}
+                    onChange={(e) =>
+                      setFormData((f) => ({ ...f, email: e.target.value }))
+                    }
+                    placeholder="your@email.com"
+                    className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none focus:ring-2 transition-all"
+                    style={{
+                      border: "1px solid #D0DCE8",
+                      background: "#fff",
+                      color: "#0B1F2E",
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <label
+                    htmlFor="cf-phone"
+                    className="block text-sm font-semibold mb-1.5"
+                    style={{ color: "#0B1F2E" }}
+                  >
+                    Phone Number
+                  </label>
+                  <input
+                    id="cf-phone"
+                    data-ocid="contact.form.phone.input"
+                    type="tel"
+                    value={formData.phone}
+                    onChange={(e) =>
+                      setFormData((f) => ({ ...f, phone: e.target.value }))
+                    }
+                    placeholder="+91 XXXXX XXXXX"
+                    className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none focus:ring-2 transition-all"
+                    style={{
+                      border: "1px solid #D0DCE8",
+                      background: "#fff",
+                      color: "#0B1F2E",
+                    }}
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="cf-subject"
+                    className="block text-sm font-semibold mb-1.5"
+                    style={{ color: "#0B1F2E" }}
+                  >
+                    Subject
+                  </label>
+                  <select
+                    id="cf-subject"
+                    data-ocid="contact.form.subject.select"
+                    value={formData.subject}
+                    onChange={(e) =>
+                      setFormData((f) => ({ ...f, subject: e.target.value }))
+                    }
+                    className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none focus:ring-2 transition-all"
+                    style={{
+                      border: "1px solid #D0DCE8",
+                      background: "#fff",
+                      color: "#0B1F2E",
+                    }}
+                  >
+                    <option>Service Inquiry</option>
+                    <option>Support</option>
+                    <option>Partnership</option>
+                    <option>Other</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label
+                  htmlFor="cf-message"
+                  className="block text-sm font-semibold mb-1.5"
+                  style={{ color: "#0B1F2E" }}
+                >
+                  Message *
+                </label>
+                <textarea
+                  id="cf-message"
+                  data-ocid="contact.form.message.textarea"
+                  required
+                  rows={5}
+                  value={formData.message}
+                  onChange={(e) =>
+                    setFormData((f) => ({ ...f, message: e.target.value }))
+                  }
+                  placeholder="Tell us how we can help you..."
+                  className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none focus:ring-2 transition-all resize-none"
+                  style={{
+                    border: "1px solid #D0DCE8",
+                    background: "#fff",
+                    color: "#0B1F2E",
+                  }}
+                />
+              </div>
+              <button
+                data-ocid="contact.form.submit.button"
+                type="submit"
+                disabled={submitting}
+                className="w-full py-3.5 rounded-xl font-bold text-sm transition-all hover:brightness-110 disabled:opacity-60"
+                style={{
+                  background: "linear-gradient(135deg, #0B1F2E, #1a3a55)",
+                  color: "#FFD700",
+                }}
+              >
+                {submitting ? "⏳ Sending..." : "🚀 Send Message"}
+              </button>
+            </form>
+          )}
+        </div>
+      </section>
     </div>
   );
 }
@@ -741,6 +1342,8 @@ export default function App() {
   const isDocs = path === "/documents";
   const isServices = path === "/services";
   const isContact = path === "/contact";
+  const isUdyam = path === "/udyam-registration";
+  const isFassai = path === "/fassai-registration";
 
   return (
     <CartProvider>
@@ -759,6 +1362,10 @@ export default function App() {
         <ServicesPage />
       ) : isContact ? (
         <ContactPage />
+      ) : isUdyam ? (
+        <UdyamRegistrationPage />
+      ) : isFassai ? (
+        <FassaiRegistrationPage />
       ) : (
         <MainApp />
       )}

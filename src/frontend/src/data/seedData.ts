@@ -4,8 +4,8 @@ import {
   ProductCategory,
   SongLanguage,
   SongStyle,
-} from "../backend";
-import type { DocumentCard, Job, Product, Song } from "../backend";
+} from "../types/appTypes";
+import type { DocumentCard, Job, Product, Song } from "../types/appTypes";
 
 // ── Products ────────────────────────────────────────────────────────────────
 export const SEED_PRODUCTS: Product[] = [

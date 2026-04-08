@@ -1,0 +1,23 @@
+{
+  "overview": "NextGen IT Hub is a comprehensive government services and IT hub platform featuring e-commerce, job portal, document services, special services (Udyam/FASSAI registration), and a full admin panel — all running on the Internet Computer.",
+  "features": [
+    "Special Services hub with Udyam and FASSAI Registration pages",
+    "Admin editing for Government ID Cards and Forms",
+    "Document tab navigation with Special Services tab",
+    "Udyam Registration page with certificate form and download",
+    "FASSAI Registration page with professional UI",
+    "Full admin CRUD for service cards via localStorage",
+    "Service search bar with real-time filtering",
+    "Contact Us section on each service page"
+  ],
+  "category": "productivity",
+  "tags": [
+    "government-services",
+    "document-hub",
+    "admin-panel",
+    "icp",
+    "registration",
+    "e-forms"
+  ],
+  "last_updated": "2026-04-08T15:54:08.959Z"
+}

@@ -54,6 +54,198 @@ export enum OrderStatus {
   cancelled = "cancelled",
 }
 
+// ---- Contact Page Data Types ----
+export interface ContactCertificate {
+  id: string;
+  url: string;
+  title: string;
+}
+
+export interface ContactSocialLinks {
+  whatsapp: string;
+  youtube: string;
+  instagram: string;
+  facebook: string;
+}
+
+export interface ContactSubmission {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  subject: string;
+  message: string;
+  date: string;
+  isRead: boolean;
+}
+
+// ---- Contact Page localStorage helpers ----
+const CONTACT_ADMIN_PHOTO_KEY = "contactAdminPhoto";
+const CONTACT_HERO_PARAGRAPH_KEY = "contactHeroParagraph";
+const CONTACT_ABOUT_PARAGRAPH_KEY = "contactAboutParagraph";
+const CONTACT_CERTIFICATES_KEY = "contactCertificates";
+const CONTACT_MAPS_EMBED_KEY = "contactMapsEmbed";
+const CONTACT_SOCIAL_LINKS_KEY = "contactSocialLinks";
+const CONTACT_SUBMISSIONS_KEY = "contactSubmissions";
+
+export function getContactAdminPhoto(): string {
+  try {
+    return localStorage.getItem(CONTACT_ADMIN_PHOTO_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+export function setContactAdminPhoto(url: string): void {
+  try {
+    localStorage.setItem(CONTACT_ADMIN_PHOTO_KEY, url);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function getContactHeroParagraph(): string {
+  try {
+    return (
+      localStorage.getItem(CONTACT_HERO_PARAGRAPH_KEY) ||
+      "Welcome to Manash PC World — now NextGen IT Hub, your trusted digital partner in Nalbari, Assam. We provide computer sales, repair services, government document assistance, and much more."
+    );
+  } catch {
+    return "";
+  }
+}
+export function setContactHeroParagraph(text: string): void {
+  try {
+    localStorage.setItem(CONTACT_HERO_PARAGRAPH_KEY, text);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function getContactAboutParagraph(): string {
+  try {
+    return (
+      localStorage.getItem(CONTACT_ABOUT_PARAGRAPH_KEY) ||
+      "Manash PC World, located in the heart of Nalbari, Assam, has been serving the local community with premium IT services since its inception. Our offline store, now operating as NextGen IT Hub, offers a wide range of computer hardware, software solutions, networking services, and government document assistance. We are officially authorised by leading national institutions including SBI, Airtel Payment Bank, Protean PAN, CSC, and Aadhaar, making us the most trusted IT service centre in Nalbari. Our mission is to bring cutting-edge technology and digital services to every household in Assam."
+    );
+  } catch {
+    return "";
+  }
+}
+export function setContactAboutParagraph(text: string): void {
+  try {
+    localStorage.setItem(CONTACT_ABOUT_PARAGRAPH_KEY, text);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function getContactCertificates(): ContactCertificate[] {
+  try {
+    const saved = localStorage.getItem(CONTACT_CERTIFICATES_KEY);
+    if (saved) return JSON.parse(saved) as ContactCertificate[];
+  } catch {
+    /* ignore */
+  }
+  return [];
+}
+export function setContactCertificates(certs: ContactCertificate[]): void {
+  try {
+    localStorage.setItem(CONTACT_CERTIFICATES_KEY, JSON.stringify(certs));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function getContactMapsEmbed(): string {
+  try {
+    return (
+      localStorage.getItem(CONTACT_MAPS_EMBED_KEY) ||
+      `<iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3579.1234567890!2d91.4390!3d26.4490!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x375a57f0f0f0f0f0%3A0x1234567890abcdef!2sNalbari%2C%20Assam!5e0!3m2!1sen!2sin!4v1234567890123!5m2!1sen!2sin" width="100%" height="400" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>`
+    );
+  } catch {
+    return "";
+  }
+}
+export function setContactMapsEmbed(embed: string): void {
+  try {
+    localStorage.setItem(CONTACT_MAPS_EMBED_KEY, embed);
+  } catch {
+    /* ignore */
+  }
+}
+
+const DEFAULT_SOCIAL_LINKS: ContactSocialLinks = {
+  whatsapp: "",
+  youtube: "",
+  instagram: "",
+  facebook: "",
+};
+export function getContactSocialLinks(): ContactSocialLinks {
+  try {
+    const saved = localStorage.getItem(CONTACT_SOCIAL_LINKS_KEY);
+    if (saved)
+      return {
+        ...DEFAULT_SOCIAL_LINKS,
+        ...(JSON.parse(saved) as ContactSocialLinks),
+      };
+  } catch {
+    /* ignore */
+  }
+  return { ...DEFAULT_SOCIAL_LINKS };
+}
+export function setContactSocialLinks(links: ContactSocialLinks): void {
+  try {
+    localStorage.setItem(CONTACT_SOCIAL_LINKS_KEY, JSON.stringify(links));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function getContactSubmissions(): ContactSubmission[] {
+  try {
+    const saved = localStorage.getItem(CONTACT_SUBMISSIONS_KEY);
+    if (saved) return JSON.parse(saved) as ContactSubmission[];
+  } catch {
+    /* ignore */
+  }
+  return [];
+}
+export function addContactSubmission(
+  sub: Omit<ContactSubmission, "id" | "date" | "isRead">,
+): void {
+  try {
+    const all = getContactSubmissions();
+    const newSub: ContactSubmission = {
+      ...sub,
+      id: `sub_${Date.now()}`,
+      date: new Date().toISOString(),
+      isRead: false,
+    };
+    all.unshift(newSub);
+    localStorage.setItem(CONTACT_SUBMISSIONS_KEY, JSON.stringify(all));
+  } catch {
+    /* ignore */
+  }
+}
+export function markContactSubmissionRead(id: string): void {
+  try {
+    const all = getContactSubmissions().map((s) =>
+      s.id === id ? { ...s, isRead: true } : s,
+    );
+    localStorage.setItem(CONTACT_SUBMISSIONS_KEY, JSON.stringify(all));
+  } catch {
+    /* ignore */
+  }
+}
+export function deleteContactSubmission(id: string): void {
+  try {
+    const all = getContactSubmissions().filter((s) => s.id !== id);
+    localStorage.setItem(CONTACT_SUBMISSIONS_KEY, JSON.stringify(all));
+  } catch {
+    /* ignore */
+  }
+}
+
 // ---- localStorage persistence for orders ----
 const ORDERS_KEY = "nextgen_orders";
 const APP_SETTINGS_KEY = "nextgen_app_settings";

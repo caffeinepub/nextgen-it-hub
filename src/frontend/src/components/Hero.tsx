@@ -13,6 +13,28 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 
+const DEFAULT_HERO_TITLE = "Your One-Stop";
+const DEFAULT_HERO_HIGHLIGHT = "NextGen IT Hub";
+const DEFAULT_HERO_SUB = "for Services, Jobs & More";
+const DEFAULT_HERO_DESC =
+  "Computer repairs, electronics store, government job alerts, document guidance, and AI-powered support — all under one roof.";
+
+function getLocalHeroTitle(): string {
+  try {
+    return localStorage.getItem("siteHeroTitle") || DEFAULT_HERO_TITLE;
+  } catch {
+    return DEFAULT_HERO_TITLE;
+  }
+}
+
+function getLocalHeroSubtitle(): string {
+  try {
+    return localStorage.getItem("siteHeroSubtitle") || DEFAULT_HERO_DESC;
+  } catch {
+    return DEFAULT_HERO_DESC;
+  }
+}
+
 interface HeroProps {
   onNavigate: (section: string) => void;
   activeSection: string;
@@ -85,6 +107,8 @@ const NAV_TABS = [
 ];
 
 export default function Hero({ onNavigate, activeSection }: HeroProps) {
+  const heroTitle = getLocalHeroTitle();
+  const heroSubtitle = getLocalHeroSubtitle();
   const goToZubeen = () => {
     window.location.assign("/zubeen-garg");
   };
@@ -127,15 +151,15 @@ export default function Hero({ onNavigate, activeSection }: HeroProps) {
             </div>
 
             <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white leading-tight mb-6">
-              Your One-Stop
+              {heroTitle}
               <br />
-              <span style={{ color: "#1FB6B2" }}>NextGen IT Hub</span>
+              <span style={{ color: "#1FB6B2" }}>{DEFAULT_HERO_HIGHLIGHT}</span>
               <br />
               <span
                 className="text-3xl sm:text-4xl font-bold"
                 style={{ color: "#C7D2E0" }}
               >
-                for Services, Jobs & More
+                {DEFAULT_HERO_SUB}
               </span>
             </h1>
 
@@ -143,8 +167,7 @@ export default function Hero({ onNavigate, activeSection }: HeroProps) {
               className="text-base sm:text-lg mb-8 max-w-lg leading-relaxed"
               style={{ color: "#8BA5BB" }}
             >
-              Computer repairs, electronics store, government job alerts,
-              document guidance, and AI-powered support — all under one roof.
+              {heroSubtitle}
             </p>
 
             <div className="flex flex-wrap gap-3">

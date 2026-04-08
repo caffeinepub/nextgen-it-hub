@@ -1,0 +1,258 @@
+type _CaffeineStorageRefillResult = 
+ record {
+   success: opt bool;
+   topped_up_amount: opt nat;
+ };
+type _CaffeineStorageRefillInformation = record {
+                                           proposed_top_up_amount: opt nat;};
+type _CaffeineStorageCreateCertificateResult = 
+ record {
+   blob_hash: text;
+   method: text;
+ };
+type UserRole = 
+ variant {
+   admin;
+   guest;
+   user;
+ };
+type UserProfile = 
+ record {
+   email: text;
+   name: text;
+   phone: text;
+ };
+type Time = int;
+type SongStyle = 
+ variant {
+   bihu;
+   children;
+   classical;
+   dance;
+   devotional;
+   folk;
+   modern;
+   patriotic;
+   romantic;
+   sad;
+ };
+type SongLanguage = 
+ variant {
+   assamese;
+   bengali;
+   bodo;
+   hindi;
+   mixed;
+   nepali;
+ };
+type Song = 
+ record {
+   album: text;
+   duration: text;
+   id: nat;
+   language: SongLanguage;
+   movie: text;
+   style: SongStyle;
+   title: text;
+   year: nat;
+   youtubeId: text;
+ };
+type SiteSettings = 
+ record {
+   adminAchievements: text;
+   adminParagraph: text;
+   adminPhotoUrl: text;
+   announcementBanner: text;
+   certificateUrls: text;
+   contactAddress: text;
+   contactEmail: text;
+   contactPhone: text;
+   googleMapsEmbed: text;
+   heroSubtitle: text;
+   heroTitle: text;
+   siteName: text;
+   socialFacebook: text;
+   socialInstagram: text;
+   socialWhatsApp: text;
+   socialYouTube: text;
+   tagline: text;
+ };
+type ProductCategory = 
+ variant {
+   accessories;
+   desktops;
+   laptops;
+   networking;
+ };
+type Product = 
+ record {
+   category: ProductCategory;
+   description: text;
+   id: nat;
+   imageBlob: opt ExternalBlob;
+   inStock: bool;
+   price: nat;
+   specs: vec text;
+   title: text;
+ };
+type OrderStatus = 
+ variant {
+   cancelled;
+   confirmed;
+   delivered;
+   pending;
+   shipped;
+ };
+type OrderItem = 
+ record {
+   price: nat;
+   productId: nat;
+   productTitle: text;
+   quantity: nat;
+ };
+type Order = 
+ record {
+   addressCity: text;
+   addressPincode: text;
+   addressState: text;
+   addressStreet: text;
+   customerEmail: text;
+   customerName: text;
+   customerPhone: text;
+   id: nat;
+   items: vec OrderItem;
+   notes: text;
+   orderDate: Time;
+   paymentMethod: text;
+   paymentStatus: text;
+   status: OrderStatus;
+   totalAmount: nat;
+   trackingId: text;
+ };
+type JobSector = 
+ variant {
+   government;
+   privateSector;
+ };
+type Job = 
+ record {
+   applicationDeadline: Time;
+   applyLink: text;
+   description: text;
+   eligibility: text;
+   id: nat;
+   location: text;
+   organization: text;
+   postedDate: Time;
+   salary: nat;
+   sector: JobSector;
+   title: text;
+ };
+type ExternalBlob = blob;
+type DocumentCategory = 
+ variant {
+   aadhaar;
+   driving;
+   other;
+   pan;
+   passport;
+   voter;
+ };
+type DocumentCard = 
+ record {
+   category: DocumentCategory;
+   description: text;
+   id: nat;
+   officialLink: text;
+   processingTime: nat;
+   requirements: vec text;
+   steps: vec text;
+   title: text;
+ };
+type ContactSubmission = 
+ record {
+   email: text;
+   id: nat;
+   isRead: bool;
+   message: text;
+   name: text;
+   phone: text;
+   subject: text;
+   timestamp: int;
+ };
+type CartItem = 
+ record {
+   productId: nat;
+   quantity: nat;
+ };
+type AppSettings = 
+ record {
+   adsenseCode: text;
+   adsensePublisherId: text;
+   razorpayKeyId: text;
+   razorpayKeySecret: text;
+   shipmentApiKey: text;
+   shipmentApiUrl: text;
+   shipmentProvider: text;
+ };
+service : {
+  _caffeineStorageBlobIsLive: (hash: blob) -> (bool) query;
+  _caffeineStorageBlobsToDelete: () -> (vec blob) query;
+  _caffeineStorageConfirmBlobDeletion: (blobs: vec blob) -> ();
+  _caffeineStorageCreateCertificate: (blobHash: text) ->
+   (_CaffeineStorageCreateCertificateResult);
+  _caffeineStorageRefillCashier: (refillInformation:
+   opt _CaffeineStorageRefillInformation) -> (_CaffeineStorageRefillResult);
+  _caffeineStorageUpdateGatewayPrincipals: () -> ();
+  _initializeAccessControlWithSecret: (userSecret: text) -> ();
+  addDocumentCard: (docCard: DocumentCard) -> (nat);
+  addJob: (job: Job) -> (nat);
+  addProduct: (product: Product) -> (nat);
+  addSong: (song: Song) -> (nat);
+  addToCart: (productId: nat, quantity: nat) -> ();
+  assignCallerUserRole: (user: principal, role: UserRole) -> ();
+  clearCart: () -> ();
+  deleteContactSubmission: (id: nat) -> ();
+  deleteDocumentCard: (docCardId: nat) -> ();
+  deleteJob: (jobId: nat) -> ();
+  deleteOrder: (orderId: nat) -> ();
+  deleteProduct: (productId: nat) -> ();
+  deleteSong: (songId: nat) -> ();
+  getAllContactSubmissions: () -> (vec ContactSubmission) query;
+  getAllDocumentCards: () -> (vec DocumentCard) query;
+  getAllJobs: () -> (vec Job) query;
+  getAllOrders: () -> (vec Order) query;
+  getAllProducts: () -> (vec Product) query;
+  getAllSongs: () -> (vec Song) query;
+  getAppSettings: () -> (opt AppSettings) query;
+  getCallerUserProfile: () -> (opt UserProfile) query;
+  getCallerUserRole: () -> (UserRole) query;
+  getCart: () -> (vec CartItem) query;
+  getDocumentCard: (docCardId: nat) -> (DocumentCard) query;
+  getDocumentCardsByCategory: (category: DocumentCategory) ->
+   (vec DocumentCard) query;
+  getJob: (jobId: nat) -> (Job) query;
+  getJobsBySector: (sector: JobSector) -> (vec Job) query;
+  getOrder: (orderId: nat) -> (Order) query;
+  getProduct: (productId: nat) -> (Product) query;
+  getProductByTextId: (id: text) -> (Product) query;
+  getProductsByCategory: (category: ProductCategory) -> (vec Product) query;
+  getSiteSettings: () -> (opt SiteSettings) query;
+  getSong: (songId: nat) -> (Song) query;
+  getSongsByStyle: (style: SongStyle) -> (vec Song) query;
+  getUserProfile: (user: principal) -> (opt UserProfile) query;
+  isCallerAdmin: () -> (bool) query;
+  markContactSubmissionRead: (id: nat) -> ();
+  placeOrder: (order: Order) -> (nat);
+  removeFromCart: (productId: nat) -> ();
+  saveAppSettings: (settings: AppSettings) -> ();
+  saveCallerUserProfile: (profile: UserProfile) -> ();
+  saveContactSubmission: (sub: ContactSubmission) -> (nat);
+  saveSiteSettings: (settings: SiteSettings) -> ();
+  updateDocumentCard: (docCard: DocumentCard) -> ();
+  updateJob: (job: Job) -> ();
+  updateOrderStatus: (orderId: nat, status: OrderStatus, trackingId: 
+   text) -> ();
+  updateProduct: (product: Product) -> ();
+  updateSong: (song: Song) -> ();
+}

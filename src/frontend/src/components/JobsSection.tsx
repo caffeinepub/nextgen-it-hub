@@ -1,11 +1,5 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Briefcase,
@@ -14,12 +8,13 @@ import {
   ExternalLink,
   IndianRupee,
   MapPin,
+  X,
 } from "lucide-react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { JobSector } from "../backend";
-import type { Job } from "../backend";
 import { useGetAllJobs } from "../hooks/useQueries";
+import { JobSector } from "../types/appTypes";
+import type { Job } from "../types/appTypes";
 import {
   formatDateIndia,
   formatDeadlineRelative,
@@ -33,8 +28,270 @@ const SECTOR_TABS = [
   { label: "Private Sector", value: JobSector.privateSector },
 ];
 
+const JOB_TABS = [
+  { id: "about", label: "About" },
+  { id: "admission", label: "Admission" },
+  { id: "admitCard", label: "Admit Card" },
+  { id: "jobCard", label: "Job Card" },
+  { id: "ebooksLink", label: "Ebooks Link" },
+  { id: "workFromHome", label: "Work from Home" },
+  { id: "onlineJobFinder", label: "Online Job Finder" },
+  { id: "scholarship", label: "Scholarship" },
+  { id: "jobUpload", label: "Job Upload" },
+] as const;
+
+type JobTabId = (typeof JOB_TABS)[number]["id"];
+
+interface JobTabContents {
+  about: string;
+  admission: string;
+  admitCard: string;
+  jobCard: string;
+  ebooksLink: string;
+  workFromHome: string;
+  onlineJobFinder: string;
+  scholarship: string;
+  jobUpload: string;
+}
+
+function getJobTabContents(jobId: string): JobTabContents {
+  try {
+    const saved = localStorage.getItem(`jobTabContents_${jobId}`);
+    if (saved) return JSON.parse(saved) as JobTabContents;
+  } catch {
+    /* ignore */
+  }
+  return {
+    about: "",
+    admission: "",
+    admitCard: "",
+    jobCard: "",
+    ebooksLink: "",
+    workFromHome: "",
+    onlineJobFinder: "",
+    scholarship: "",
+    jobUpload: "",
+  };
+}
+
 interface JobsSectionProps {
   initialSector?: string;
+}
+
+interface JobPopupProps {
+  job: Job;
+  onClose: () => void;
+}
+
+function JobPopup({ job, onClose }: JobPopupProps) {
+  const [activeTab, setActiveTab] = useState<JobTabId>("about");
+  const tabContents = getJobTabContents(job.id.toString());
+
+  const defaultAbout = [
+    job.description && `📋 **Description:** ${job.description}`,
+    job.eligibility && `🎓 **Eligibility:** ${job.eligibility}`,
+    job.location && `📍 **Location:** ${job.location}`,
+    job.applyLink && `🔗 **Apply Link:** ${job.applyLink}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  const getContent = (tabId: JobTabId): string => {
+    const val = tabContents[tabId];
+    if (val?.trim()) return val;
+    if (tabId === "about")
+      return defaultAbout || "No information available yet.";
+    return "Content not yet added. Admin can update this section from the Admin Panel → Jobs tab.";
+  };
+
+  return (
+    <AnimatePresence>
+      <motion.div
+        key="job-popup-overlay"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        style={{ background: "rgba(0,0,0,0.65)", backdropFilter: "blur(4px)" }}
+        onClick={onClose}
+      >
+        <motion.div
+          key="job-popup-content"
+          initial={{ opacity: 0, scale: 0.95, y: 16 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.95, y: 16 }}
+          transition={{ duration: 0.22 }}
+          data-ocid="jobs.popup"
+          className="w-full max-w-[680px] rounded-2xl overflow-hidden flex flex-col"
+          style={{
+            background: "#fff",
+            maxHeight: "90vh",
+            boxShadow: "0 24px 64px rgba(0,0,0,0.25)",
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Hero Header */}
+          <div
+            className="relative px-5 pt-5 pb-4"
+            style={{
+              background: "linear-gradient(135deg, #0B1F2E 0%, #1a3a52 100%)",
+            }}
+          >
+            <button
+              type="button"
+              data-ocid="jobs.popup.close.button"
+              onClick={onClose}
+              className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition-colors"
+              style={{ background: "rgba(255,255,255,0.1)", color: "#C7D2E0" }}
+            >
+              <X size={14} />
+            </button>
+
+            {/* Sector Badge */}
+            <div className="mb-2">
+              <span
+                className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider"
+                style={{
+                  background:
+                    job.sector === JobSector.government
+                      ? "rgba(31,182,178,0.2)"
+                      : "rgba(99,102,241,0.2)",
+                  color:
+                    job.sector === JobSector.government ? "#1FB6B2" : "#A5B4FC",
+                  border:
+                    job.sector === JobSector.government
+                      ? "1px solid rgba(31,182,178,0.4)"
+                      : "1px solid rgba(99,102,241,0.4)",
+                }}
+              >
+                {job.sector === JobSector.government
+                  ? "🏛️ Government Job"
+                  : "🏢 Private Sector"}
+              </span>
+            </div>
+
+            {/* Job Name Hero */}
+            <h2
+              className="font-bold text-xl sm:text-2xl leading-tight mb-1 pr-8"
+              style={{
+                color: "#D4AF37",
+                textShadow: "0 0 30px rgba(212,175,55,0.25)",
+              }}
+            >
+              {job.title}
+            </h2>
+            <p className="text-sm font-medium" style={{ color: "#1FB6B2" }}>
+              {job.organization}
+            </p>
+
+            {/* Quick Info Pills */}
+            <div className="flex flex-wrap gap-2 mt-3">
+              {[
+                {
+                  icon: MapPin,
+                  label: job.location,
+                  show: !!job.location,
+                },
+                {
+                  icon: IndianRupee,
+                  label: formatSalary(job.salary),
+                  show: Number(job.salary) > 0,
+                },
+                {
+                  icon: Calendar,
+                  label: `Deadline: ${formatDeadlineRelative(job.applicationDeadline)}`,
+                  show: true,
+                },
+                {
+                  icon: Clock,
+                  label: `Posted: ${formatDateIndia(nsToDate(job.postedDate))}`,
+                  show: true,
+                },
+              ]
+                .filter((p) => p.show)
+                .map(({ icon: Icon, label }) => (
+                  <div
+                    key={label}
+                    className="flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full"
+                    style={{
+                      background: "rgba(255,255,255,0.08)",
+                      color: "#C7D2E0",
+                    }}
+                  >
+                    <Icon size={10} style={{ color: "#1FB6B2" }} />
+                    {label}
+                  </div>
+                ))}
+            </div>
+          </div>
+
+          {/* 9 Navigation Tabs */}
+          <div
+            className="flex overflow-x-auto border-b flex-shrink-0"
+            style={{ background: "#F7F9FC", borderColor: "#E6ECF2" }}
+            data-ocid="jobs.popup.tabs"
+          >
+            {JOB_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                data-ocid={`jobs.popup.tab.${tab.id}`}
+                onClick={() => setActiveTab(tab.id)}
+                className="flex-shrink-0 px-3 py-2.5 text-xs font-medium whitespace-nowrap transition-all border-b-2"
+                style={{
+                  color: activeTab === tab.id ? "#1FB6B2" : "#5B6776",
+                  borderBottomColor:
+                    activeTab === tab.id ? "#1FB6B2" : "transparent",
+                  background:
+                    activeTab === tab.id
+                      ? "rgba(31,182,178,0.06)"
+                      : "transparent",
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Tab Content */}
+          <div className="flex-1 overflow-y-auto p-5" style={{ minHeight: 0 }}>
+            <div
+              className="text-sm leading-relaxed whitespace-pre-wrap"
+              style={{ color: "#374151" }}
+            >
+              {getContent(activeTab)}
+            </div>
+          </div>
+
+          {/* Apply Button Footer */}
+          <div
+            className="px-5 py-4 border-t flex items-center gap-3"
+            style={{ borderColor: "#E6ECF2", background: "#FAFBFC" }}
+          >
+            <Button
+              data-ocid="jobs.popup.apply.button"
+              className="flex-1 gap-2 rounded-full font-semibold"
+              style={{ background: "#1FB6B2", color: "#fff" }}
+              onClick={() =>
+                job.applyLink && window.open(job.applyLink, "_blank")
+              }
+            >
+              <ExternalLink size={14} />
+              Apply Now
+            </Button>
+            <Button
+              data-ocid="jobs.popup.close_footer.button"
+              variant="outline"
+              className="rounded-full"
+              onClick={onClose}
+            >
+              Close
+            </Button>
+          </div>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
+  );
 }
 
 export default function JobsSection({ initialSector }: JobsSectionProps) {
@@ -44,7 +301,16 @@ export default function JobsSection({ initialSector }: JobsSectionProps) {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const { data: jobs, isLoading } = useGetAllJobs();
 
-  // Sync when parent changes the sector (via sub-nav)
+  // Read hero from localStorage
+  const heroTitle =
+    (typeof window !== "undefined" &&
+      localStorage.getItem("siteJobsHeroTitle")) ||
+    "Job Portal";
+  const heroSubtitle =
+    (typeof window !== "undefined" &&
+      localStorage.getItem("siteJobsHeroSubtitle")) ||
+    "Latest government and private sector job notifications from across India.";
+
   useEffect(() => {
     if (initialSector !== undefined) {
       setActiveSector(initialSector);
@@ -54,8 +320,7 @@ export default function JobsSection({ initialSector }: JobsSectionProps) {
   const filtered =
     jobs?.filter((j) => {
       if (activeSector === "all") return true;
-      // Handle custom tabs that don't map to sector: featured, urgent
-      if (activeSector === "featured" || activeSector === "urgent") return true; // show all for now
+      if (activeSector === "featured" || activeSector === "urgent") return true;
       return j.sector === activeSector;
     }) ?? [];
 
@@ -73,14 +338,13 @@ export default function JobsSection({ initialSector }: JobsSectionProps) {
             className="font-display text-3xl sm:text-4xl font-bold"
             style={{ color: "#0B1F2E" }}
           >
-            Jobs Portal
+            {heroTitle}
           </h2>
           <p
             className="mt-3 max-w-xl mx-auto text-base"
             style={{ color: "#5B6776" }}
           >
-            Latest government and private sector job notifications from across
-            India.
+            {heroSubtitle}
           </p>
         </div>
 
@@ -224,148 +488,10 @@ export default function JobsSection({ initialSector }: JobsSectionProps) {
         )}
       </div>
 
-      {/* Job Detail Modal */}
-      <Dialog open={!!selectedJob} onOpenChange={() => setSelectedJob(null)}>
-        <DialogContent
-          className="max-w-2xl max-h-[90vh] overflow-y-auto"
-          data-ocid="jobs.dialog"
-        >
-          {selectedJob && (
-            <>
-              <DialogHeader>
-                <div className="flex items-center gap-2 mb-1">
-                  <Badge
-                    className="text-xs"
-                    style={{
-                      background:
-                        selectedJob.sector === JobSector.government
-                          ? "rgba(31,182,178,0.12)"
-                          : "rgba(99,102,241,0.12)",
-                      color:
-                        selectedJob.sector === JobSector.government
-                          ? "#0D9488"
-                          : "#4F46E5",
-                      border: "none",
-                    }}
-                  >
-                    {selectedJob.sector === JobSector.government
-                      ? "Government Job"
-                      : "Private Sector"}
-                  </Badge>
-                </div>
-                <DialogTitle
-                  className="text-xl font-bold leading-snug"
-                  style={{ color: "#0B1F2E" }}
-                >
-                  {selectedJob.title}
-                </DialogTitle>
-                <p
-                  className="text-base font-semibold"
-                  style={{ color: "#1FB6B2" }}
-                >
-                  {selectedJob.organization}
-                </p>
-              </DialogHeader>
-
-              <div className="grid grid-cols-2 gap-3 mt-4">
-                {[
-                  {
-                    icon: MapPin,
-                    label: "Location",
-                    val: selectedJob.location,
-                  },
-                  {
-                    icon: IndianRupee,
-                    label: "Salary",
-                    val: formatSalary(selectedJob.salary),
-                  },
-                  {
-                    icon: Calendar,
-                    label: "Deadline",
-                    val: formatDeadlineRelative(
-                      selectedJob.applicationDeadline,
-                    ),
-                  },
-                  {
-                    icon: Clock,
-                    label: "Posted",
-                    val: formatDateIndia(nsToDate(selectedJob.postedDate)),
-                  },
-                ].map(({ icon: Icon, label, val }) => (
-                  <div
-                    key={label}
-                    className="rounded-xl p-3"
-                    style={{ background: "#F7F9FC" }}
-                  >
-                    <div
-                      className="flex items-center gap-1.5 text-xs mb-0.5"
-                      style={{ color: "#8BA5BB" }}
-                    >
-                      <Icon size={11} /> {label}
-                    </div>
-                    <div
-                      className="text-sm font-semibold"
-                      style={{ color: "#0B1F2E" }}
-                    >
-                      {val}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-5">
-                <h4
-                  className="font-semibold text-sm mb-2"
-                  style={{ color: "#0B1F2E" }}
-                >
-                  Job Description
-                </h4>
-                <p
-                  className="text-sm leading-relaxed"
-                  style={{ color: "#5B6776" }}
-                >
-                  {selectedJob.description}
-                </p>
-              </div>
-
-              <div className="mt-4">
-                <h4
-                  className="font-semibold text-sm mb-2"
-                  style={{ color: "#0B1F2E" }}
-                >
-                  Eligibility
-                </h4>
-                <p
-                  className="text-sm leading-relaxed"
-                  style={{ color: "#5B6776" }}
-                >
-                  {selectedJob.eligibility}
-                </p>
-              </div>
-
-              <div className="mt-5 flex gap-3">
-                <Button
-                  data-ocid="jobs.apply.button"
-                  className="flex-1 gap-2 rounded-full"
-                  style={{ background: "#1FB6B2", color: "#fff" }}
-                  onClick={() => window.open(selectedJob.applyLink, "_blank")}
-                >
-                  <ExternalLink size={15} />
-                  Apply Now
-                </Button>
-                <Button
-                  data-ocid="jobs.close.button"
-                  variant="outline"
-                  className="rounded-full"
-                  onClick={() => setSelectedJob(null)}
-                >
-                  Close
-                </Button>
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+      {/* Job Popup */}
+      {selectedJob && (
+        <JobPopup job={selectedJob} onClose={() => setSelectedJob(null)} />
+      )}
     </section>
   );
 }

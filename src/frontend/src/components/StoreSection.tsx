@@ -6,10 +6,10 @@ import { Package, Search, ShoppingCart, Star, Zap } from "lucide-react";
 import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import type { Product } from "../backend";
-import { ProductCategory } from "../backend";
 import { useCart } from "../contexts/CartContext";
 import { useGetAllProducts } from "../hooks/useQueries";
+import type { Product } from "../types/appTypes";
+import { ProductCategory } from "../types/appTypes";
 import { formatRupees } from "../utils/formatters";
 
 void Badge;
@@ -127,14 +127,22 @@ export default function StoreSection({ onCartOpen }: StoreSectionProps) {
   const { data: products, isLoading } = useGetAllProducts();
   const { addItem } = useCart();
 
+  // Read hero from localStorage
+  const storeHeroTitle =
+    (typeof window !== "undefined" &&
+      localStorage.getItem("siteStoreHeroTitle")) ||
+    "Electronics & Computer Store";
+  const storeHeroSubtitle =
+    (typeof window !== "undefined" &&
+      localStorage.getItem("siteStoreHeroSubtitle")) ||
+    "50,000+ products across 20+ categories";
+
   const filtered = useMemo(() => {
     let list = products ?? [];
-    // Category filter — only backend categories can actually filter
     if (activeCategory !== "all") {
       if (BACKEND_CATS.has(activeCategory as ProductCategory)) {
         list = list.filter((p) => p.category === activeCategory);
       } else {
-        // For UI-only categories, show nothing (no backend data) — or show all
         list = [];
       }
     }
@@ -218,17 +226,17 @@ export default function StoreSection({ onCartOpen }: StoreSectionProps) {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        {/* Header */}
+        {/* Header — reads from localStorage */}
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1
               className="font-display text-2xl sm:text-3xl font-bold"
               style={{ color: "#212121" }}
             >
-              Electronics & Computer Store
+              {storeHeroTitle}
             </h1>
             <p className="text-sm mt-1" style={{ color: "#666" }}>
-              50,000+ products across 20+ categories
+              {storeHeroSubtitle}
             </p>
           </div>
           <div
@@ -419,7 +427,6 @@ export default function StoreSection({ onCartOpen }: StoreSectionProps) {
                       className="w-full h-44 object-cover"
                       loading="lazy"
                     />
-                    {/* Badge */}
                     <div className="absolute top-2 left-2">
                       <span
                         className="text-[9px] font-bold px-2 py-0.5 rounded"
@@ -431,7 +438,6 @@ export default function StoreSection({ onCartOpen }: StoreSectionProps) {
                         {badge}
                       </span>
                     </div>
-                    {/* Stock badge */}
                     {!product.inStock && (
                       <div
                         className="absolute inset-0 flex items-center justify-center"
@@ -453,7 +459,6 @@ export default function StoreSection({ onCartOpen }: StoreSectionProps) {
                       {product.title}
                     </h3>
 
-                    {/* Star Rating */}
                     <div className="flex items-center gap-1.5 mb-2">
                       <div
                         className="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-bold"
@@ -467,7 +472,6 @@ export default function StoreSection({ onCartOpen }: StoreSectionProps) {
                       </span>
                     </div>
 
-                    {/* Price */}
                     <div className="flex items-baseline gap-2 mb-3">
                       <span
                         className="font-bold text-base"
@@ -489,7 +493,6 @@ export default function StoreSection({ onCartOpen }: StoreSectionProps) {
                       </span>
                     </div>
 
-                    {/* Buttons */}
                     <div className="flex gap-2 mt-auto">
                       <Button
                         data-ocid={`store.add_to_cart.${i + 1}.button`}

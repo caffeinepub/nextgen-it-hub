@@ -1,4 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  SEED_DOCUMENTS,
+  SEED_JOBS,
+  SEED_PRODUCTS,
+  SEED_SONGS,
+} from "../data/seedData";
 import type {
   CartItem,
   DocumentCard,
@@ -7,7 +13,7 @@ import type {
   SiteSettings,
   Song,
   UserProfile,
-} from "../backend";
+} from "../types/appTypes";
 import {
   DocumentCategory,
   JobSector,
@@ -15,13 +21,7 @@ import {
   SongLanguage,
   SongStyle,
   UserRole,
-} from "../backend";
-import {
-  SEED_DOCUMENTS,
-  SEED_JOBS,
-  SEED_PRODUCTS,
-  SEED_SONGS,
-} from "../data/seedData";
+} from "../types/appTypes";
 import type { AppSettings, Order, PromoCode } from "../utils/localData";
 import {
   OrderStatus,

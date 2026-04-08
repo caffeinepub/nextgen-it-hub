@@ -5,11 +5,11 @@ import Ord "mo:core/Order";
 import Runtime "mo:core/Runtime";
 import Array "mo:core/Array";
 import Time "mo:core/Time";
-import AccessControl "authorization/access-control";
+import AccessControl "lib/access-control";
 import Principal "mo:core/Principal";
-import MixinAuthorization "authorization/MixinAuthorization";
-import Storage "blob-storage/Storage";
-import MixinStorage "blob-storage/Mixin";
+import MixinAuthorization "mixins/authorization-api";
+import Storage "lib/storage";
+import MixinStorage "mixins/storage-api";
 
 actor {
   let accessControlState = AccessControl.initState();
@@ -130,7 +130,9 @@ actor {
   var nextSongId = 1;
 
   // ── Site Settings ─────────────────────────────────────────────────────────────────
-  public type SiteSettings = {
+  // v1 shape — the OLD stable variable `siteSettings` had this shape; renamed to
+  // `siteSettingsV1` so the upgrade checker accepts the migration.
+  type SiteSettingsV1 = {
     siteName : Text;
     tagline : Text;
     heroTitle : Text;
@@ -140,7 +142,84 @@ actor {
     contactAddress : Text;
     announcementBanner : Text;
   };
-  var siteSettings : ?SiteSettings = null;
+
+  public type SiteSettings = {
+    siteName : Text;
+    tagline : Text;
+    heroTitle : Text;
+    heroSubtitle : Text;
+    contactPhone : Text;
+    contactEmail : Text;
+    contactAddress : Text;
+    announcementBanner : Text;
+    // v2 fields — default "" when migrating from v1
+    adminPhotoUrl : Text;
+    adminParagraph : Text;
+    adminAchievements : Text;
+    socialWhatsApp : Text;
+    socialYouTube : Text;
+    socialInstagram : Text;
+    socialFacebook : Text;
+    googleMapsEmbed : Text;
+    certificateUrls : Text;
+  };
+
+  // `siteSettings` is the OLD stable var name — kept as SiteSettingsV1 for upgrade compat.
+  // After migration, we clear it. New data lives in `siteSettingsV2`.
+  stable var siteSettings : ?SiteSettingsV1 = null;
+  stable var siteSettingsV2 : ?SiteSettings = null;
+
+  system func postupgrade() {
+    // Migrate v1 → v2 on first upgrade
+    switch (siteSettings) {
+      case (?v1) {
+        if (siteSettingsV2 == null) {
+          siteSettingsV2 := ?{
+            siteName = v1.siteName;
+            tagline = v1.tagline;
+            heroTitle = v1.heroTitle;
+            heroSubtitle = v1.heroSubtitle;
+            contactPhone = v1.contactPhone;
+            contactEmail = v1.contactEmail;
+            contactAddress = v1.contactAddress;
+            announcementBanner = v1.announcementBanner;
+            adminPhotoUrl = "";
+            adminParagraph = "";
+            adminAchievements = "";
+            socialWhatsApp = "";
+            socialYouTube = "";
+            socialInstagram = "";
+            socialFacebook = "";
+            googleMapsEmbed = "";
+            certificateUrls = "";
+          };
+        };
+        siteSettings := null; // clear old v1 after migration
+      };
+      case (null) {};
+    };
+  };
+
+  // ── Contact Submissions ────────────────────────────────────────────────────────
+  public type ContactSubmission = {
+    id : Nat;
+    name : Text;
+    email : Text;
+    subject : Text;
+    message : Text;
+    phone : Text;
+    timestamp : Int;
+    isRead : Bool;
+  };
+
+  module ContactSubmission {
+    public func compare(a : ContactSubmission, b : ContactSubmission) : Ord.Order {
+      Nat.compare(a.id, b.id);
+    };
+  };
+
+  let contactSubmissions = List.empty<ContactSubmission>();
+  var nextContactSubmissionId = 1;
 
   // ── Orders ─────────────────────────────────────────────────────────────────────────
   public type OrderStatus = { #pending; #confirmed; #shipped; #delivered; #cancelled };
@@ -464,11 +543,40 @@ actor {
   // ════════════════════════════════════════════════════════════════════════════════
 
   public shared func saveSiteSettings(settings : SiteSettings) : async () {
-    siteSettings := ?settings;
+    siteSettingsV2 := ?settings;
   };
 
   public query func getSiteSettings() : async ?SiteSettings {
-    siteSettings;
+    siteSettingsV2;
+  };
+
+  // ════════════════════════════════════════════════════════════════════════════════
+  // Contact Submissions
+  // ════════════════════════════════════════════════════════════════════════════════
+
+  public shared func saveContactSubmission(sub : ContactSubmission) : async Nat {
+    let id = nextContactSubmissionId;
+    nextContactSubmissionId += 1;
+    contactSubmissions.add({ sub with id; timestamp = Time.now() });
+    id;
+  };
+
+  public query func getAllContactSubmissions() : async [ContactSubmission] {
+    contactSubmissions.toArray().sort();
+  };
+
+  public shared func deleteContactSubmission(id : Nat) : async () {
+    let arr = contactSubmissions.toArray().filter(func(s) { s.id != id });
+    contactSubmissions.clear();
+    contactSubmissions.addAll(arr.values());
+  };
+
+  public shared func markContactSubmissionRead(id : Nat) : async () {
+    contactSubmissions.mapInPlace(
+      func(s) {
+        if (s.id == id) { { s with isRead = true } } else { s };
+      }
+    );
   };
 
   // ════════════════════════════════════════════════════════════════════════════════

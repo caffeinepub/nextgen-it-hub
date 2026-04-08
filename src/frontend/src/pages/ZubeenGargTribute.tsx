@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ArrowLeft,
+  Clapperboard,
   Clock,
   Film,
   Mic2,
@@ -17,19 +18,382 @@ import {
   Music2,
   PlayCircle,
   Search,
+  Video,
   X,
   Youtube,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
-import type { Song } from "../backend";
-import { SongStyle } from "../backend";
 import { useGetAllSongs } from "../hooks/useQueries";
+import type { Song } from "../types/appTypes";
+import { SongStyle } from "../types/appTypes";
+
+// ---- Movies helpers ----
+interface MovieItem {
+  id: string;
+  title: string;
+  youtubeId: string;
+  description: string;
+  addedAt: string;
+}
+
+function loadMovies(): MovieItem[] {
+  try {
+    const saved = localStorage.getItem("siteMovies");
+    if (saved) return JSON.parse(saved) as MovieItem[];
+  } catch {
+    /* ignore */
+  }
+  return [];
+}
+
+function extractYouTubeId(input: string): string {
+  const match = input.match(
+    /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/,
+  );
+  if (match) return match[1];
+  // if it looks like a bare ID
+  if (/^[a-zA-Z0-9_-]{11}$/.test(input.trim())) return input.trim();
+  return input.trim();
+}
+
+interface MovieCardProps {
+  movie: MovieItem;
+  onClick: () => void;
+  index: number;
+}
+
+function MovieCard({ movie, onClick, index }: MovieCardProps) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, delay: Math.min(index * 0.06, 0.4) }}
+      data-ocid={`zubeen.movies.card.${index + 1}`}
+      onClick={onClick}
+      className="group cursor-pointer rounded-xl overflow-hidden border transition-all duration-200"
+      style={{
+        background: "linear-gradient(135deg, #1A1206 0%, #0F0B00 100%)",
+        borderColor: "rgba(212,175,55,0.15)",
+      }}
+      onMouseEnter={(e) => {
+        (e.currentTarget as HTMLDivElement).style.borderColor =
+          "rgba(212,175,55,0.5)";
+        (e.currentTarget as HTMLDivElement).style.boxShadow =
+          "0 4px 24px rgba(212,175,55,0.15)";
+      }}
+      onMouseLeave={(e) => {
+        (e.currentTarget as HTMLDivElement).style.borderColor =
+          "rgba(212,175,55,0.15)";
+        (e.currentTarget as HTMLDivElement).style.boxShadow = "none";
+      }}
+    >
+      {/* Thumbnail */}
+      <div className="relative" style={{ paddingBottom: "56.25%" }}>
+        <img
+          src={`https://img.youtube.com/vi/${movie.youtubeId}/mqdefault.jpg`}
+          alt={movie.title}
+          className="absolute inset-0 w-full h-full object-cover"
+          onError={(e) => {
+            (e.target as HTMLImageElement).src =
+              "https://placehold.co/320x180/1A1206/D4AF37?text=🎬+Movie";
+          }}
+        />
+        <div
+          className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+          style={{ background: "rgba(0,0,0,0.5)" }}
+        >
+          <div
+            className="w-12 h-12 rounded-full flex items-center justify-center"
+            style={{
+              background: "rgba(212,175,55,0.9)",
+              boxShadow: "0 0 20px rgba(212,175,55,0.4)",
+            }}
+          >
+            <PlayCircle size={24} style={{ color: "#0B0E14" }} />
+          </div>
+        </div>
+        <div
+          className="absolute top-0 left-0 right-0 h-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+          style={{
+            background:
+              "linear-gradient(90deg, transparent, #D4AF37, transparent)",
+          }}
+        />
+      </div>
+
+      {/* Info */}
+      <div className="p-3">
+        <h3
+          className="font-bold text-sm leading-snug line-clamp-2 group-hover:text-yellow-300 transition-colors"
+          style={{ color: "#F0E0A0" }}
+        >
+          {movie.title}
+        </h3>
+        {movie.description && (
+          <p className="text-xs mt-1 line-clamp-2" style={{ color: "#6B5B3A" }}>
+            {movie.description}
+          </p>
+        )}
+        <div className="flex items-center gap-1.5 mt-2">
+          <span
+            className="text-[10px] px-1.5 py-0.5 rounded-full flex items-center gap-1"
+            style={{
+              background: "rgba(255,0,0,0.12)",
+              color: "#FF6B6B",
+              border: "1px solid rgba(255,0,0,0.2)",
+            }}
+          >
+            <Youtube size={9} /> YouTube
+          </span>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+interface MoviePlayerDialogProps {
+  movie: MovieItem | null;
+  onClose: () => void;
+}
+
+function MoviePlayerDialog({ movie, onClose }: MoviePlayerDialogProps) {
+  if (!movie) return null;
+  return (
+    <Dialog open={!!movie} onOpenChange={onClose}>
+      <DialogContent
+        data-ocid="zubeen.movieplayer.dialog"
+        className="max-w-3xl w-full p-0 overflow-hidden border-0"
+        style={{
+          background: "#0F0B00",
+          border: "1px solid rgba(212,175,55,0.4)",
+          boxShadow:
+            "0 20px 80px rgba(0,0,0,0.9), 0 0 60px rgba(212,175,55,0.12)",
+        }}
+      >
+        <DialogHeader className="px-6 pt-5 pb-0">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
+                style={{
+                  background:
+                    "linear-gradient(135deg, rgba(212,175,55,0.3), rgba(180,120,20,0.2))",
+                  border: "1px solid rgba(212,175,55,0.4)",
+                }}
+              >
+                <Film size={16} style={{ color: "#D4AF37" }} />
+              </div>
+              <DialogTitle
+                className="text-base font-bold truncate"
+                style={{ color: "#F0E0A0" }}
+              >
+                🎬 {movie.title}
+              </DialogTitle>
+            </div>
+            <button
+              type="button"
+              data-ocid="zubeen.movieplayer.close.button"
+              onClick={onClose}
+              className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center"
+              style={{ color: "#5B4C2A", background: "rgba(255,255,255,0.05)" }}
+            >
+              <X size={14} />
+            </button>
+          </div>
+        </DialogHeader>
+        <div className="px-6 py-5">
+          <div
+            className="relative rounded-xl overflow-hidden"
+            style={{
+              paddingBottom: "56.25%",
+              height: 0,
+              background: "#000",
+              border: "1px solid rgba(212,175,55,0.25)",
+            }}
+          >
+            <iframe
+              src={`https://www.youtube.com/embed/${movie.youtubeId}?autoplay=1&rel=0`}
+              title={movie.title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                width: "100%",
+                height: "100%",
+                border: "none",
+              }}
+            />
+          </div>
+          {movie.description && (
+            <p className="text-sm mt-3" style={{ color: "#6B5B3A" }}>
+              {movie.description}
+            </p>
+          )}
+          <a
+            href={`https://www.youtube.com/watch?v=${movie.youtubeId}`}
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs flex items-center gap-1.5 mt-2 hover:underline"
+            style={{ color: "#FF6B6B" }}
+          >
+            <Youtube size={12} /> Watch on YouTube
+          </a>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 const PLACEHOLDER_ID = "dQw4w9WgXcQ";
 
 function isValidYouTubeId(id: string): boolean {
   return id.length > 0 && id !== PLACEHOLDER_ID;
+}
+
+function getFeaturedMovieId(): string {
+  try {
+    return localStorage.getItem("zubeenFeaturedMovie") || "";
+  } catch {
+    return "";
+  }
+}
+
+interface FeaturedMovieModalProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+function FeaturedMovieModal({ open, onClose }: FeaturedMovieModalProps) {
+  const movieId = getFeaturedMovieId();
+  const hasMovie = isValidYouTubeId(movieId);
+  void extractYouTubeId; // used in admin panel context
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent
+        data-ocid="zubeen.movie.dialog"
+        className="max-w-3xl w-full p-0 overflow-hidden border-0"
+        style={{
+          background: "#0F0B00",
+          border: "1px solid rgba(212,175,55,0.4)",
+          boxShadow:
+            "0 20px 80px rgba(0,0,0,0.9), 0 0 60px rgba(212,175,55,0.12)",
+        }}
+      >
+        <DialogHeader className="px-6 pt-5 pb-0">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div
+                className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+                style={{
+                  background:
+                    "linear-gradient(135deg, rgba(212,175,55,0.3), rgba(180,120,20,0.2))",
+                  border: "1px solid rgba(212,175,55,0.4)",
+                }}
+              >
+                <Clapperboard size={18} style={{ color: "#D4AF37" }} />
+              </div>
+              <div>
+                <DialogTitle
+                  className="text-base font-bold"
+                  style={{ color: "#F0E0A0" }}
+                >
+                  🎬 Zubeen Garg — Featured Movie
+                </DialogTitle>
+                <p className="text-xs mt-0.5" style={{ color: "#6B5B3A" }}>
+                  Handpicked from Zubeen&#39;s iconic filmography
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              data-ocid="zubeen.movie.close_button"
+              onClick={onClose}
+              className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center"
+              style={{ color: "#5B4C2A", background: "rgba(255,255,255,0.05)" }}
+            >
+              <X size={14} />
+            </button>
+          </div>
+        </DialogHeader>
+
+        <div className="px-6 py-5">
+          {hasMovie ? (
+            <div
+              className="relative rounded-xl overflow-hidden"
+              style={{
+                paddingBottom: "56.25%",
+                height: 0,
+                background: "#000",
+                border: "1px solid rgba(212,175,55,0.25)",
+              }}
+            >
+              <iframe
+                src={`https://www.youtube.com/embed/${movieId}?autoplay=1&rel=0`}
+                title="Zubeen Garg Featured Movie"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: "100%",
+                  height: "100%",
+                  border: "none",
+                }}
+              />
+            </div>
+          ) : (
+            <div
+              data-ocid="zubeen.movie.empty_state"
+              className="rounded-xl flex flex-col items-center justify-center py-14"
+              style={{
+                background: "rgba(212,175,55,0.04)",
+                border: "1px dashed rgba(212,175,55,0.2)",
+              }}
+            >
+              <div
+                className="w-20 h-20 rounded-full flex items-center justify-center mb-5"
+                style={{ background: "rgba(212,175,55,0.1)" }}
+              >
+                <Clapperboard size={36} style={{ color: "#D4AF37" }} />
+              </div>
+              <p
+                className="text-base font-bold mb-1"
+                style={{ color: "#D4AF37" }}
+              >
+                🎬 No Featured Movie Yet
+              </p>
+              <p
+                className="text-sm text-center max-w-xs"
+                style={{ color: "#5B4C2A" }}
+              >
+                Admin can set a Featured Movie YouTube link from the Admin Panel
+                → Songs section.
+              </p>
+            </div>
+          )}
+        </div>
+
+        {hasMovie && (
+          <div className="px-6 pb-5">
+            <a
+              href={`https://www.youtube.com/watch?v=${movieId}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs flex items-center gap-1.5 hover:underline"
+              style={{ color: "#FF6B6B" }}
+            >
+              <Youtube size={12} /> Watch on YouTube
+            </a>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 const STYLE_LABELS: Record<string, string> = {
@@ -436,6 +800,12 @@ export default function ZubeenGargTribute() {
   const [popupOpen, setPopupOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState("all");
+  const [movieModalOpen, setMovieModalOpen] = useState(false);
+  const [selectedMovie, setSelectedMovie] = useState<MovieItem | null>(null);
+  const [mainSection, setMainSection] = useState<"songs" | "movies">("songs");
+
+  // Load movies from localStorage
+  const movies = useMemo(() => loadMovies(), []);
 
   const handleCardClick = (song: Song) => {
     setSelectedSong(song);
@@ -526,6 +896,17 @@ export default function ZubeenGargTribute() {
             >
               {songs.length}+ Songs
             </Badge>
+            {movies.length > 0 && (
+              <Badge
+                style={{
+                  background: "rgba(255,0,0,0.12)",
+                  color: "#FF6B6B",
+                  border: "1px solid rgba(255,0,0,0.2)",
+                }}
+              >
+                {movies.length} Movies
+              </Badge>
+            )}
           </div>
         </div>
       </header>
@@ -598,117 +979,265 @@ export default function ZubeenGargTribute() {
               Explore the vast catalogue of 40,000+ songs by the immortal voice
               of Assam. Click any song card to play it.
             </p>
+
+            {/* Featured Movie Button */}
+            <div className="mt-5">
+              <motion.button
+                type="button"
+                data-ocid="zubeen.movie.button"
+                onClick={() => setMovieModalOpen(true)}
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.96 }}
+                className="inline-flex items-center gap-2.5 px-6 py-3 rounded-full font-bold text-sm cursor-pointer"
+                style={{
+                  background:
+                    "linear-gradient(135deg, #8B0000, #6B0000, #3A0000)",
+                  color: "#FFD700",
+                  border: "1px solid rgba(212,175,55,0.5)",
+                  boxShadow:
+                    "0 0 24px rgba(212,175,55,0.2), 0 4px 20px rgba(0,0,0,0.5)",
+                }}
+              >
+                <Clapperboard size={16} style={{ color: "#D4AF37" }} />
+                <span>🎬 Watch Featured Movie</span>
+              </motion.button>
+            </div>
           </div>
         </motion.div>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-16">
-        <div className="relative max-w-md mb-6">
-          <Search
-            size={15}
-            className="absolute left-3 top-1/2 -translate-y-1/2"
-            style={{ color: "#5B4C2A" }}
-          />
-          <Input
-            data-ocid="zubeen.search.input"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search songs, albums..."
-            className="pl-9 text-sm"
-            style={{
-              background: "rgba(255,255,255,0.04)",
-              borderColor: "rgba(212,175,55,0.2)",
-              color: "#E8D5A0",
-            }}
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2"
-              style={{ color: "#5B4C2A" }}
-            >
-              <X size={14} />
-            </button>
-          )}
-        </div>
-
-        <Tabs
-          value={activeTab}
-          onValueChange={(v) => {
-            setActiveTab(v);
+        {/* Section Toggle: Songs / Movies */}
+        <div
+          className="flex items-center gap-2 mb-6 p-1 rounded-xl w-fit"
+          style={{
+            background: "rgba(212,175,55,0.06)",
+            border: "1px solid rgba(212,175,55,0.15)",
           }}
         >
-          <div className="overflow-x-auto pb-2 mb-6 -mx-4 px-4">
-            <TabsList
-              data-ocid="zubeen.style.tab"
-              className="h-auto gap-1 p-1 flex w-max"
-              style={{
-                background: "rgba(212,175,55,0.06)",
-                border: "1px solid rgba(212,175,55,0.15)",
+          <button
+            type="button"
+            data-ocid="zubeen.section.songs.button"
+            onClick={() => setMainSection("songs")}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all"
+            style={{
+              background:
+                mainSection === "songs"
+                  ? "rgba(212,175,55,0.2)"
+                  : "transparent",
+              color: mainSection === "songs" ? "#D4AF37" : "#8B7355",
+              border:
+                mainSection === "songs"
+                  ? "1px solid rgba(212,175,55,0.4)"
+                  : "1px solid transparent",
+            }}
+          >
+            <Music2 size={14} /> Songs
+          </button>
+          <button
+            type="button"
+            data-ocid="zubeen.section.movies.button"
+            onClick={() => setMainSection("movies")}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all"
+            style={{
+              background:
+                mainSection === "movies" ? "rgba(255,0,0,0.12)" : "transparent",
+              color: mainSection === "movies" ? "#FF6B6B" : "#8B7355",
+              border:
+                mainSection === "movies"
+                  ? "1px solid rgba(255,0,0,0.2)"
+                  : "1px solid transparent",
+            }}
+          >
+            <Video size={14} /> Movies{" "}
+            {movies.length > 0 && `(${movies.length})`}
+          </button>
+        </div>
+
+        {/* Movies Section */}
+        {mainSection === "movies" && (
+          <div>
+            <div className="flex items-center gap-3 mb-6">
+              <div
+                className="w-10 h-10 rounded-xl flex items-center justify-center"
+                style={{
+                  background:
+                    "linear-gradient(135deg, rgba(212,175,55,0.3), rgba(180,120,20,0.2))",
+                  border: "1px solid rgba(212,175,55,0.4)",
+                }}
+              >
+                <Clapperboard size={18} style={{ color: "#D4AF37" }} />
+              </div>
+              <div>
+                <h2 className="font-bold text-lg" style={{ color: "#D4AF37" }}>
+                  🎬 Zubeen Garg Movies
+                </h2>
+                <p className="text-xs" style={{ color: "#6B5B3A" }}>
+                  Admin-curated movie collection from Zubeen Garg's filmography
+                </p>
+              </div>
+            </div>
+
+            {movies.length === 0 ? (
+              <div
+                data-ocid="zubeen.movies.empty_state"
+                className="text-center py-16 rounded-2xl"
+                style={{
+                  background: "rgba(212,175,55,0.04)",
+                  border: "1px dashed rgba(212,175,55,0.2)",
+                }}
+              >
+                <Clapperboard
+                  size={40}
+                  className="mx-auto mb-3"
+                  style={{ color: "#3A3020" }}
+                />
+                <p className="font-medium mb-1" style={{ color: "#D4AF37" }}>
+                  No Movies Added Yet
+                </p>
+                <p className="text-sm" style={{ color: "#5B4C2A" }}>
+                  Admin can add movies from the Admin Panel → Movies tab.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                <AnimatePresence mode="popLayout">
+                  {movies.map((movie, i) => (
+                    <MovieCard
+                      key={movie.id}
+                      movie={movie}
+                      index={i}
+                      onClick={() => setSelectedMovie(movie)}
+                    />
+                  ))}
+                </AnimatePresence>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Songs Section */}
+        {mainSection === "songs" && (
+          <>
+            <div className="relative max-w-md mb-6">
+              <Search
+                size={15}
+                className="absolute left-3 top-1/2 -translate-y-1/2"
+                style={{ color: "#5B4C2A" }}
+              />
+              <Input
+                data-ocid="zubeen.search.input"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search songs, albums..."
+                className="pl-9 text-sm"
+                style={{
+                  background: "rgba(255,255,255,0.04)",
+                  borderColor: "rgba(212,175,55,0.2)",
+                  color: "#E8D5A0",
+                }}
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2"
+                  style={{ color: "#5B4C2A" }}
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+
+            <Tabs
+              value={activeTab}
+              onValueChange={(v) => {
+                setActiveTab(v);
               }}
             >
+              <div className="overflow-x-auto pb-2 mb-6 -mx-4 px-4">
+                <TabsList
+                  data-ocid="zubeen.style.tab"
+                  className="h-auto gap-1 p-1 flex w-max"
+                  style={{
+                    background: "rgba(212,175,55,0.06)",
+                    border: "1px solid rgba(212,175,55,0.15)",
+                  }}
+                >
+                  {TABS.map((tab) => (
+                    <TabsTrigger
+                      key={tab.value}
+                      value={tab.value}
+                      data-ocid={`zubeen.${tab.value}.tab`}
+                      className="text-xs px-3 py-1.5 rounded-md whitespace-nowrap data-[state=active]:text-black"
+                      style={{ color: "#8B7355" }}
+                    >
+                      {tab.label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </div>
+
+              <div className="flex items-center justify-between mb-4">
+                <p className="text-xs" style={{ color: "#5B4C2A" }}>
+                  {filteredSongs.length} song
+                  {filteredSongs.length !== 1 ? "s" : ""}
+                  {search ? ` for "${search}"` : ""}
+                </p>
+              </div>
+
               {TABS.map((tab) => (
-                <TabsTrigger
-                  key={tab.value}
-                  value={tab.value}
-                  data-ocid={`zubeen.${tab.value}.tab`}
-                  className="text-xs px-3 py-1.5 rounded-md whitespace-nowrap data-[state=active]:text-black"
-                  style={{ color: "#8B7355" }}
-                >
-                  {tab.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </div>
-
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-xs" style={{ color: "#5B4C2A" }}>
-              {filteredSongs.length} song{filteredSongs.length !== 1 ? "s" : ""}
-              {search ? ` for "${search}"` : ""}
-            </p>
-          </div>
-
-          {TABS.map((tab) => (
-            <TabsContent key={tab.value} value={tab.value}>
-              {filteredSongs.length === 0 ? (
-                <div
-                  data-ocid="zubeen.songs.empty_state"
-                  className="text-center py-16 rounded-2xl"
-                  style={{ background: "rgba(255,255,255,0.02)" }}
-                >
-                  <Music
-                    size={40}
-                    className="mx-auto mb-3"
-                    style={{ color: "#3A3020" }}
-                  />
-                  <p style={{ color: "#5B4C2A" }}>
-                    No songs found. Try a different search.
-                  </p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                  <AnimatePresence mode="popLayout">
-                    {filteredSongs.map((song, i) => (
-                      <SongCard
-                        key={song.id.toString()}
-                        song={song}
-                        index={i}
-                        onClick={() => handleCardClick(song)}
+                <TabsContent key={tab.value} value={tab.value}>
+                  {filteredSongs.length === 0 ? (
+                    <div
+                      data-ocid="zubeen.songs.empty_state"
+                      className="text-center py-16 rounded-2xl"
+                      style={{ background: "rgba(255,255,255,0.02)" }}
+                    >
+                      <Music
+                        size={40}
+                        className="mx-auto mb-3"
+                        style={{ color: "#3A3020" }}
                       />
-                    ))}
-                  </AnimatePresence>
-                </div>
-              )}
-            </TabsContent>
-          ))}
-        </Tabs>
+                      <p style={{ color: "#5B4C2A" }}>
+                        No songs found. Try a different search.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                      <AnimatePresence mode="popLayout">
+                        {filteredSongs.map((song, i) => (
+                          <SongCard
+                            key={song.id.toString()}
+                            song={song}
+                            index={i}
+                            onClick={() => handleCardClick(song)}
+                          />
+                        ))}
+                      </AnimatePresence>
+                    </div>
+                  )}
+                </TabsContent>
+              ))}
+            </Tabs>
+          </>
+        )}
       </div>
 
       <SongPopup
         song={selectedSong}
         open={popupOpen}
         onClose={() => setPopupOpen(false)}
+      />
+
+      <FeaturedMovieModal
+        open={movieModalOpen}
+        onClose={() => setMovieModalOpen(false)}
+      />
+
+      <MoviePlayerDialog
+        movie={selectedMovie}
+        onClose={() => setSelectedMovie(null)}
       />
 
       <div

@@ -29,6 +29,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import {
   Briefcase,
+  Clapperboard,
   CreditCard,
   Eye,
   FileText,
@@ -38,10 +39,13 @@ import {
   Loader2,
   Lock,
   LogOut,
+  Mail,
+  MessageSquare,
   Music2,
   Package,
   Palette,
   Pencil,
+  Phone,
   Plus,
   Printer,
   RefreshCw,
@@ -56,20 +60,6 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import {
-  DocumentCategory,
-  JobSector,
-  ProductCategory,
-  SongLanguage,
-  SongStyle,
-} from "../backend";
-import type {
-  DocumentCard,
-  Job,
-  Product,
-  SiteSettings,
-  Song,
-} from "../backend";
 import {
   useAddDocument,
   useAddJob,
@@ -98,9 +88,47 @@ import {
   useUpdateProduct,
   useUpdateSong,
 } from "../hooks/useQueries";
+import {
+  DocumentCategory,
+  JobSector,
+  ProductCategory,
+  SongLanguage,
+  SongStyle,
+} from "../types/appTypes";
+import type {
+  DocumentCard,
+  Job,
+  Product,
+  SiteSettings,
+  Song,
+} from "../types/appTypes";
 import { formatDeadlineRelative, formatRupees } from "../utils/formatters";
-import type { AppSettings, Order, PromoCode } from "../utils/localData";
-import { OrderStatus } from "../utils/localData";
+import type {
+  AppSettings,
+  ContactCertificate,
+  ContactSubmission,
+  Order,
+  PromoCode,
+} from "../utils/localData";
+import {
+  OrderStatus,
+  addContactSubmission as _addContactSubmission,
+  deleteContactSubmission,
+  getContactAboutParagraph,
+  getContactAdminPhoto,
+  getContactCertificates,
+  getContactHeroParagraph,
+  getContactMapsEmbed,
+  getContactSocialLinks,
+  getContactSubmissions,
+  markContactSubmissionRead,
+  setContactAboutParagraph,
+  setContactAdminPhoto,
+  setContactCertificates,
+  setContactHeroParagraph,
+  setContactMapsEmbed,
+  setContactSocialLinks,
+} from "../utils/localData";
 
 const ADMIN_USER = "admin";
 const ADMIN_PASS = "NextGenAdmin@2024";
@@ -739,6 +767,81 @@ function ProductsTab() {
   );
 }
 
+// ---- Job Tab Contents ----
+interface JobTabContentsAdmin {
+  about: string;
+  admission: string;
+  admitCard: string;
+  jobCard: string;
+  ebooksLink: string;
+  workFromHome: string;
+  onlineJobFinder: string;
+  scholarship: string;
+  jobUpload: string;
+}
+
+const DEFAULT_JOB_TABS: JobTabContentsAdmin = {
+  about: "",
+  admission: "",
+  admitCard: "",
+  jobCard: "",
+  ebooksLink: "",
+  workFromHome: "",
+  onlineJobFinder: "",
+  scholarship: "",
+  jobUpload: "",
+};
+
+function loadJobTabContents(jobId: string): JobTabContentsAdmin {
+  try {
+    const saved = localStorage.getItem(`jobTabContents_${jobId}`);
+    if (saved)
+      return {
+        ...DEFAULT_JOB_TABS,
+        ...(JSON.parse(saved) as JobTabContentsAdmin),
+      };
+  } catch {
+    /* ignore */
+  }
+  return { ...DEFAULT_JOB_TABS };
+}
+
+function saveJobTabContents(jobId: string, contents: JobTabContentsAdmin) {
+  localStorage.setItem(`jobTabContents_${jobId}`, JSON.stringify(contents));
+}
+
+// ---- Movies Management (localStorage) ----
+interface AdminMovieItem {
+  id: string;
+  title: string;
+  youtubeId: string;
+  description: string;
+  addedAt: string;
+}
+
+function loadAdminMovies(): AdminMovieItem[] {
+  try {
+    const saved = localStorage.getItem("siteMovies");
+    if (saved) return JSON.parse(saved) as AdminMovieItem[];
+  } catch {
+    /* ignore */
+  }
+  return [];
+}
+
+function saveAdminMovies(movies: AdminMovieItem[]) {
+  localStorage.setItem("siteMovies", JSON.stringify(movies));
+}
+
+function extractYTId(input: string): string {
+  const match = input.match(
+    /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/,
+  );
+  if (match) return match[1];
+  if (/^[a-zA-Z0-9_-]{11}$/.test(input.trim())) return input.trim();
+  return input.trim();
+}
+
 // ---- Job Form ----
 interface JobFormData {
   title: string;
@@ -774,12 +877,16 @@ function JobsTab() {
   const [editingJob, setEditingJob] = useState<Job | null>(null);
   const [form, setForm] = useState<JobFormData>(DEFAULT_JOB);
   const [deleteConfirmId, setDeleteConfirmId] = useState<bigint | null>(null);
+  const [jobTabContents, setJobTabContents] = useState<JobTabContentsAdmin>({
+    ...DEFAULT_JOB_TABS,
+  });
 
   const nowNs = BigInt(Date.now()) * 1_000_000n;
 
   const openAdd = () => {
     setEditingJob(null);
     setForm(DEFAULT_JOB);
+    setJobTabContents({ ...DEFAULT_JOB_TABS });
     setModalOpen(true);
   };
 
@@ -797,6 +904,8 @@ function JobsTab() {
       applyLink: j.applyLink,
       description: j.description,
     });
+    // Load saved tab contents
+    setJobTabContents(loadJobTabContents(j.id.toString()));
     setModalOpen(true);
   };
 
@@ -820,13 +929,19 @@ function JobsTab() {
       postedDate: nowNs,
     };
     try {
+      let savedJob: Job;
       if (editingJob) {
         await updateJob.mutateAsync(job);
+        savedJob = job;
         toast.success("Job updated!");
       } else {
         await addJob.mutateAsync(job);
+        savedJob = job;
         toast.success("Job added!");
       }
+      // Save tab contents to localStorage
+      const jobIdStr = savedJob.id.toString();
+      saveJobTabContents(jobIdStr, jobTabContents);
       setModalOpen(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Operation failed.");
@@ -1076,6 +1191,57 @@ function JobsTab() {
                 rows={3}
               />
             </div>
+
+            {/* 9 Navigation Tab Contents */}
+            <div
+              className="rounded-xl p-4 mt-2"
+              style={{ background: "#F7F9FC", border: "1px solid #E6ECF2" }}
+            >
+              <p
+                className="text-xs font-bold uppercase tracking-wider mb-3"
+                style={{ color: "#5B6776" }}
+              >
+                📋 Job Popup — 9 Tab Contents (Admin editable)
+              </p>
+              <div className="grid gap-3">
+                {(
+                  [
+                    { key: "about", label: "About" },
+                    { key: "admission", label: "Admission" },
+                    { key: "admitCard", label: "Admit Card" },
+                    { key: "jobCard", label: "Job Card" },
+                    { key: "ebooksLink", label: "Ebooks Link" },
+                    { key: "workFromHome", label: "Work from Home" },
+                    { key: "onlineJobFinder", label: "Online Job Finder" },
+                    { key: "scholarship", label: "Scholarship" },
+                    { key: "jobUpload", label: "Job Upload" },
+                  ] as { key: keyof JobTabContentsAdmin; label: string }[]
+                ).map(({ key, label }) => (
+                  <div key={key}>
+                    <Label
+                      htmlFor={`jtab-${key}`}
+                      className="text-xs font-semibold"
+                    >
+                      {label}
+                    </Label>
+                    <Textarea
+                      data-ocid={`admin.jobs.tab.${key}.textarea`}
+                      id={`jtab-${key}`}
+                      value={jobTabContents[key]}
+                      onChange={(e) =>
+                        setJobTabContents((prev) => ({
+                          ...prev,
+                          [key]: e.target.value,
+                        }))
+                      }
+                      placeholder={`Content for "${label}" tab — visible in job popup`}
+                      rows={2}
+                      className="mt-1 text-xs"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
           <DialogFooter>
             <Button
@@ -1139,7 +1305,1038 @@ function JobsTab() {
   );
 }
 
-// ---- Document Form ----
+// ─── Document Hub Admin Sections ─────────────────────────────────────────────
+
+const ID_CARD_CATEGORIES_ADMIN = [
+  "Aadhaar Card",
+  "PAN Card",
+  "Passport",
+  "Voter ID",
+  "Driving Licence",
+  "Ration Card",
+  "Birth Certificate",
+  "Death Certificate",
+  "Caste Certificate",
+  "Income Certificate",
+  "Domicile Certificate",
+  "Marriage Certificate",
+  "Property Registration",
+  "Trade Licence",
+  "e-Shram",
+  "Other",
+];
+
+const FORM_CATEGORIES_ADMIN = [
+  "PAN Card",
+  "Aadhaar",
+  "Assam edistrict",
+  "Passport",
+  "Voter ID",
+  "Driving Licence",
+  "Income Tax",
+  "Birth Certificate",
+  "Death Certificate",
+  "Property",
+  "Banking",
+  "Education",
+  "Health",
+  "Ration Card",
+  "Other",
+];
+
+interface AdminIDCard {
+  id: number;
+  title: string;
+  subtitle: string;
+  authority: string;
+  category: string;
+  icon: string;
+  color: string;
+  howToApply: string[];
+  documentsRequired: string[];
+  applicationLink: string;
+}
+
+interface AdminGovForm {
+  id: number;
+  name: string;
+  category: string;
+  description: string;
+  language: string;
+  fileSize: string;
+  downloadLink: string;
+}
+
+interface AdminSpecialService {
+  id: string;
+  name: string;
+  icon: string;
+  description: string;
+  applyLink: string;
+  guidance: string;
+  heroTitle: string;
+  heroSubtitle: string;
+}
+
+const DEFAULT_ADMIN_SPECIAL: AdminSpecialService[] = [
+  {
+    id: "udyam",
+    name: "Udyam Registration",
+    icon: "🏭",
+    description: "MSME Udyam Registration Certificate — without OTP.",
+    applyLink: "/udyam-registration",
+    guidance:
+      "Fill details online, get certificate instantly without OTP verification.",
+    heroTitle: "Manash PC World - NextGen Udyam Registration",
+    heroSubtitle: "Without OTP User Collect Certificate",
+  },
+  {
+    id: "fassai",
+    name: "FASSAI Registration",
+    icon: "🍽️",
+    description: "FSSAI Food License Registration for your food business.",
+    applyLink: "/fassai-registration",
+    guidance: "Apply for your FSSAI food safety license.",
+    heroTitle: "Manash PC World - NextGen FASSAI Registration",
+    heroSubtitle: "Get Your Food License Fast & Easy",
+  },
+];
+
+function loadAdminIDCards(): AdminIDCard[] {
+  try {
+    const saved = localStorage.getItem("govIdCards");
+    if (saved) {
+      const parsed = JSON.parse(saved) as AdminIDCard[];
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch (_e) {
+    /* ignore */
+  }
+  // Return minimal seed from the default data shape
+  return [];
+}
+
+function loadAdminGovForms(): AdminGovForm[] {
+  try {
+    const saved = localStorage.getItem("govForms");
+    if (saved) {
+      const parsed = JSON.parse(saved) as AdminGovForm[];
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch (_e) {
+    /* ignore */
+  }
+  return [];
+}
+
+function loadAdminSpecialServices(): AdminSpecialService[] {
+  try {
+    const saved = localStorage.getItem("specialServicesCards");
+    if (saved) {
+      const parsed = JSON.parse(saved) as AdminSpecialService[];
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch (_e) {
+    /* ignore */
+  }
+  return DEFAULT_ADMIN_SPECIAL;
+}
+
+// ── Section A: Gov ID Cards Management ────────────────────────────────────────
+function GovIDCardsAdmin() {
+  const [cards, setCards] = useState<AdminIDCard[]>(() => loadAdminIDCards());
+  const [editOpen, setEditOpen] = useState(false);
+  const [editCard, setEditCard] = useState<AdminIDCard | null>(null);
+  const [form, setForm] = useState<
+    Omit<AdminIDCard, "id" | "howToApply" | "documentsRequired"> & {
+      stepsText: string;
+      docsText: string;
+      color: string;
+    }
+  >({
+    title: "",
+    subtitle: "",
+    authority: "",
+    category: "Aadhaar Card",
+    icon: "🪪",
+    applicationLink: "",
+    color: "#1a5276",
+    stepsText: "",
+    docsText: "",
+  });
+
+  const openAdd = () => {
+    setEditCard(null);
+    setForm({
+      title: "",
+      subtitle: "",
+      authority: "",
+      category: "Aadhaar Card",
+      icon: "🪪",
+      applicationLink: "",
+      color: "#1a5276",
+      stepsText: "",
+      docsText: "",
+    });
+    setEditOpen(true);
+  };
+
+  const openEdit = (c: AdminIDCard) => {
+    setEditCard(c);
+    setForm({
+      title: c.title,
+      subtitle: c.subtitle,
+      authority: c.authority,
+      category: c.category,
+      icon: c.icon,
+      applicationLink: c.applicationLink,
+      color: c.color || "#1a5276",
+      stepsText: c.howToApply.join("\n"),
+      docsText: c.documentsRequired.join("\n"),
+    });
+    setEditOpen(true);
+  };
+
+  const handleSave = () => {
+    if (!form.title) {
+      toast.error("Title is required.");
+      return;
+    }
+    const newCard: AdminIDCard = {
+      id: editCard?.id ?? Date.now(),
+      title: form.title,
+      subtitle: form.subtitle,
+      authority: form.authority,
+      category: form.category,
+      icon: form.icon || "🪪",
+      color: form.color || "#1a5276",
+      applicationLink: form.applicationLink,
+      howToApply: form.stepsText.split("\n").filter(Boolean),
+      documentsRequired: form.docsText.split("\n").filter(Boolean),
+    };
+    const updated = editCard
+      ? cards.map((c) => (c.id === editCard.id ? newCard : c))
+      : [...cards, newCard];
+    setCards(updated);
+    localStorage.setItem("govIdCards", JSON.stringify(updated));
+    toast.success(editCard ? "ID Card updated!" : "ID Card added!");
+    setEditOpen(false);
+  };
+
+  const handleDelete = (id: number) => {
+    const updated = cards.filter((c) => c.id !== id);
+    setCards(updated);
+    localStorage.setItem("govIdCards", JSON.stringify(updated));
+    toast.success("ID Card deleted.");
+  };
+
+  return (
+    <div
+      className="rounded-2xl p-5 mb-6"
+      style={{ background: "#F7F9FC", border: "1px solid #E6ECF2" }}
+    >
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <h4 className="font-bold text-base" style={{ color: "#0B1F2E" }}>
+            🪪 Government ID Cards
+          </h4>
+          <p className="text-xs" style={{ color: "#8BA5BB" }}>
+            Manage ID card guidance cards shown in Document Hub
+          </p>
+        </div>
+        <Button
+          data-ocid="admin.docs.idcards.add.button"
+          size="sm"
+          onClick={openAdd}
+          className="gap-1.5"
+          style={{ background: "#D4AF37", color: "#0B1F2E" }}
+        >
+          <Plus size={13} /> Add Card
+        </Button>
+      </div>
+
+      {cards.length === 0 ? (
+        <p className="text-sm text-center py-6" style={{ color: "#8BA5BB" }}>
+          No custom ID cards yet. Default cards will show. Add a card to
+          override.
+        </p>
+      ) : (
+        <div
+          className="rounded-xl overflow-hidden border"
+          style={{ borderColor: "#E6ECF2" }}
+        >
+          <Table>
+            <TableHeader>
+              <TableRow style={{ background: "#F7F9FC" }}>
+                <TableHead className="text-xs">Icon</TableHead>
+                <TableHead className="text-xs">Category</TableHead>
+                <TableHead className="text-xs">Title</TableHead>
+                <TableHead className="text-xs text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {cards.map((c, i) => (
+                <TableRow
+                  key={c.id}
+                  data-ocid={`admin.docs.idcards.row.${i + 1}`}
+                >
+                  <TableCell className="text-xl">{c.icon}</TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className="text-xs">
+                      {c.category}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="font-medium text-sm">
+                    {c.title}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex gap-2 justify-end">
+                      <Button
+                        data-ocid={`admin.docs.idcards.edit.${i + 1}.button`}
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-2"
+                        onClick={() => openEdit(c)}
+                      >
+                        <Pencil size={11} />
+                      </Button>
+                      <Button
+                        data-ocid={`admin.docs.idcards.delete.${i + 1}.button`}
+                        size="sm"
+                        variant="destructive"
+                        className="h-7 px-2"
+                        onClick={() => handleDelete(c.id)}
+                      >
+                        <Trash2 size={11} />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent
+          className="max-w-lg max-h-[90vh] overflow-y-auto"
+          data-ocid="admin.docs.idcards.dialog"
+        >
+          <DialogHeader>
+            <DialogTitle>
+              {editCard ? "Edit ID Card" : "Add New ID Card"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-3 py-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label htmlFor="idc-icon" className="text-xs">
+                  Icon (emoji)
+                </Label>
+                <Input
+                  data-ocid="admin.docs.idcards.icon.input"
+                  id="idc-icon"
+                  value={form.icon}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, icon: e.target.value }))
+                  }
+                  placeholder="🪪"
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label className="text-xs">Category</Label>
+                <Select
+                  value={form.category}
+                  onValueChange={(v) => setForm((f) => ({ ...f, category: v }))}
+                >
+                  <SelectTrigger
+                    data-ocid="admin.docs.idcards.category.select"
+                    className="mt-1"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ID_CARD_CATEGORIES_ADMIN.map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {c}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="idc-title" className="text-xs">
+                Title *
+              </Label>
+              <Input
+                data-ocid="admin.docs.idcards.title.input"
+                id="idc-title"
+                value={form.title}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, title: e.target.value }))
+                }
+                placeholder="Aadhaar Card"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label htmlFor="idc-subtitle" className="text-xs">
+                Subtitle
+              </Label>
+              <Input
+                data-ocid="admin.docs.idcards.subtitle.input"
+                id="idc-subtitle"
+                value={form.subtitle}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, subtitle: e.target.value }))
+                }
+                placeholder="Unique Identification for all Indian residents"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label htmlFor="idc-auth" className="text-xs">
+                Authority
+              </Label>
+              <Input
+                data-ocid="admin.docs.idcards.authority.input"
+                id="idc-auth"
+                value={form.authority}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, authority: e.target.value }))
+                }
+                placeholder="UIDAI - Unique Identification Authority of India"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label htmlFor="idc-link" className="text-xs">
+                Application Link
+              </Label>
+              <Input
+                data-ocid="admin.docs.idcards.link.input"
+                id="idc-link"
+                value={form.applicationLink}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, applicationLink: e.target.value }))
+                }
+                placeholder="https://uidai.gov.in"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label htmlFor="idc-steps" className="text-xs">
+                How To Apply Steps (one per line)
+              </Label>
+              <Textarea
+                data-ocid="admin.docs.idcards.steps.textarea"
+                id="idc-steps"
+                value={form.stepsText}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, stepsText: e.target.value }))
+                }
+                rows={4}
+                placeholder={
+                  "Visit Aadhaar Enrollment Centre\nFill enrollment form\nProvide biometric data"
+                }
+                className="mt-1 text-xs"
+              />
+            </div>
+            <div>
+              <Label htmlFor="idc-docs" className="text-xs">
+                Documents Required (one per line)
+              </Label>
+              <Textarea
+                data-ocid="admin.docs.idcards.docs.textarea"
+                id="idc-docs"
+                value={form.docsText}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, docsText: e.target.value }))
+                }
+                rows={3}
+                placeholder={
+                  "Proof of Identity\nProof of Address\nPassport size photo"
+                }
+                className="mt-1 text-xs"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              data-ocid="admin.docs.idcards.submit.button"
+              onClick={handleSave}
+              style={{ background: "#D4AF37", color: "#0B1F2E" }}
+            >
+              <Save size={13} className="mr-1" />
+              {editCard ? "Update" : "Add Card"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+// ── Section B: Gov Forms Management ───────────────────────────────────────────
+function GovFormsAdmin() {
+  const [forms, setForms] = useState<AdminGovForm[]>(() => loadAdminGovForms());
+  const [editOpen, setEditOpen] = useState(false);
+  const [editForm, setEditForm] = useState<AdminGovForm | null>(null);
+  const [form, setForm] = useState<Omit<AdminGovForm, "id">>({
+    name: "",
+    category: "PAN Card",
+    description: "",
+    language: "English/Hindi",
+    fileSize: "",
+    downloadLink: "",
+  });
+
+  const openAdd = () => {
+    setEditForm(null);
+    setForm({
+      name: "",
+      category: "PAN Card",
+      description: "",
+      language: "English/Hindi",
+      fileSize: "",
+      downloadLink: "",
+    });
+    setEditOpen(true);
+  };
+
+  const openEdit = (f: AdminGovForm) => {
+    setEditForm(f);
+    setForm({
+      name: f.name,
+      category: f.category,
+      description: f.description,
+      language: f.language,
+      fileSize: f.fileSize,
+      downloadLink: f.downloadLink,
+    });
+    setEditOpen(true);
+  };
+
+  const handleSave = () => {
+    if (!form.name) {
+      toast.error("Form name is required.");
+      return;
+    }
+    const newForm: AdminGovForm = { id: editForm?.id ?? Date.now(), ...form };
+    const updated = editForm
+      ? forms.map((f) => (f.id === editForm.id ? newForm : f))
+      : [...forms, newForm];
+    setForms(updated);
+    localStorage.setItem("govForms", JSON.stringify(updated));
+    toast.success(editForm ? "Form updated!" : "Form added!");
+    setEditOpen(false);
+  };
+
+  const handleDelete = (id: number) => {
+    const updated = forms.filter((f) => f.id !== id);
+    setForms(updated);
+    localStorage.setItem("govForms", JSON.stringify(updated));
+    toast.success("Form deleted.");
+  };
+
+  return (
+    <div
+      className="rounded-2xl p-5 mb-6"
+      style={{ background: "#F7F9FC", border: "1px solid #E6ECF2" }}
+    >
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <h4 className="font-bold text-base" style={{ color: "#0B1F2E" }}>
+            🗂 Government Forms Library
+          </h4>
+          <p className="text-xs" style={{ color: "#8BA5BB" }}>
+            Manage downloadable government PDF forms
+          </p>
+        </div>
+        <Button
+          data-ocid="admin.docs.forms.add.button"
+          size="sm"
+          onClick={openAdd}
+          className="gap-1.5"
+          style={{ background: "#E67E22", color: "#fff" }}
+        >
+          <Plus size={13} /> Add Form
+        </Button>
+      </div>
+
+      {forms.length === 0 ? (
+        <p className="text-sm text-center py-6" style={{ color: "#8BA5BB" }}>
+          No custom forms yet. Default forms will show. Add a form to override.
+        </p>
+      ) : (
+        <div
+          className="rounded-xl overflow-hidden border"
+          style={{ borderColor: "#E6ECF2" }}
+        >
+          <Table>
+            <TableHeader>
+              <TableRow style={{ background: "#F7F9FC" }}>
+                <TableHead className="text-xs">Category</TableHead>
+                <TableHead className="text-xs">Name</TableHead>
+                <TableHead className="text-xs text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {forms.map((f, i) => (
+                <TableRow
+                  key={f.id}
+                  data-ocid={`admin.docs.forms.row.${i + 1}`}
+                >
+                  <TableCell>
+                    <Badge variant="outline" className="text-xs">
+                      {f.category}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="font-medium text-sm">
+                    {f.name}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex gap-2 justify-end">
+                      <Button
+                        data-ocid={`admin.docs.forms.edit.${i + 1}.button`}
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-2"
+                        onClick={() => openEdit(f)}
+                      >
+                        <Pencil size={11} />
+                      </Button>
+                      <Button
+                        data-ocid={`admin.docs.forms.delete.${i + 1}.button`}
+                        size="sm"
+                        variant="destructive"
+                        className="h-7 px-2"
+                        onClick={() => handleDelete(f.id)}
+                      >
+                        <Trash2 size={11} />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent
+          className="max-w-lg max-h-[90vh] overflow-y-auto"
+          data-ocid="admin.docs.forms.dialog"
+        >
+          <DialogHeader>
+            <DialogTitle>{editForm ? "Edit Form" : "Add New Form"}</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-3 py-2">
+            <div>
+              <Label htmlFor="gf-name" className="text-xs">
+                Form Name *
+              </Label>
+              <Input
+                data-ocid="admin.docs.forms.name.input"
+                id="gf-name"
+                value={form.name}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, name: e.target.value }))
+                }
+                placeholder="PAN Card Application Form 49A"
+                className="mt-1"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs">Category</Label>
+                <Select
+                  value={form.category}
+                  onValueChange={(v) => setForm((f) => ({ ...f, category: v }))}
+                >
+                  <SelectTrigger
+                    data-ocid="admin.docs.forms.category.select"
+                    className="mt-1"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {FORM_CATEGORIES_ADMIN.map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {c}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="gf-lang" className="text-xs">
+                  Language
+                </Label>
+                <Input
+                  data-ocid="admin.docs.forms.language.input"
+                  id="gf-lang"
+                  value={form.language}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, language: e.target.value }))
+                  }
+                  placeholder="English/Hindi"
+                  className="mt-1"
+                />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="gf-desc" className="text-xs">
+                Description
+              </Label>
+              <Textarea
+                data-ocid="admin.docs.forms.description.textarea"
+                id="gf-desc"
+                value={form.description}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, description: e.target.value }))
+                }
+                rows={2}
+                className="mt-1 text-xs"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label htmlFor="gf-size" className="text-xs">
+                  File Size
+                </Label>
+                <Input
+                  data-ocid="admin.docs.forms.filesize.input"
+                  id="gf-size"
+                  value={form.fileSize}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, fileSize: e.target.value }))
+                  }
+                  placeholder="245 KB"
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="gf-link" className="text-xs">
+                  Download Link (URL)
+                </Label>
+                <Input
+                  data-ocid="admin.docs.forms.link.input"
+                  id="gf-link"
+                  value={form.downloadLink}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, downloadLink: e.target.value }))
+                  }
+                  placeholder="https://..."
+                  className="mt-1"
+                />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              data-ocid="admin.docs.forms.submit.button"
+              onClick={handleSave}
+              style={{ background: "#E67E22", color: "#fff" }}
+            >
+              <Save size={13} className="mr-1" />
+              {editForm ? "Update" : "Add Form"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+// ── Section C: Special Services Management ────────────────────────────────────
+function SpecialServicesAdmin() {
+  const [services, setServices] = useState<AdminSpecialService[]>(() =>
+    loadAdminSpecialServices(),
+  );
+  const [editOpen, setEditOpen] = useState(false);
+  const [editSvc, setEditSvc] = useState<AdminSpecialService | null>(null);
+  const [form, setForm] = useState<AdminSpecialService>({
+    id: "",
+    name: "",
+    icon: "⭐",
+    description: "",
+    applyLink: "",
+    guidance: "",
+    heroTitle: "",
+    heroSubtitle: "",
+  });
+
+  const openAdd = () => {
+    setEditSvc(null);
+    setForm({
+      id: `svc_${Date.now()}`,
+      name: "",
+      icon: "⭐",
+      description: "",
+      applyLink: "",
+      guidance: "",
+      heroTitle: "",
+      heroSubtitle: "",
+    });
+    setEditOpen(true);
+  };
+
+  const openEdit = (s: AdminSpecialService) => {
+    setEditSvc(s);
+    setForm({ ...s });
+    setEditOpen(true);
+  };
+
+  const handleSave = () => {
+    if (!form.name) {
+      toast.error("Service name is required.");
+      return;
+    }
+    const updated = editSvc
+      ? services.map((s) => (s.id === editSvc.id ? form : s))
+      : [...services, { ...form, id: form.id || `svc_${Date.now()}` }];
+    setServices(updated);
+    localStorage.setItem("specialServicesCards", JSON.stringify(updated));
+    toast.success(editSvc ? "Service updated!" : "Service added!");
+    setEditOpen(false);
+  };
+
+  const handleDelete = (id: string) => {
+    const updated = services.filter((s) => s.id !== id);
+    setServices(updated);
+    localStorage.setItem("specialServicesCards", JSON.stringify(updated));
+    toast.success("Service deleted.");
+  };
+
+  return (
+    <div
+      className="rounded-2xl p-5 mb-6"
+      style={{ background: "#F7F9FC", border: "1px solid #E6ECF2" }}
+    >
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <h4 className="font-bold text-base" style={{ color: "#0B1F2E" }}>
+            ⭐ Special Services Cards
+          </h4>
+          <p className="text-xs" style={{ color: "#8BA5BB" }}>
+            Manage special service registration cards (Udyam, FASSAI, etc.)
+          </p>
+        </div>
+        <Button
+          data-ocid="admin.docs.services.add.button"
+          size="sm"
+          onClick={openAdd}
+          className="gap-1.5"
+          style={{ background: "#1FB6B2", color: "#fff" }}
+        >
+          <Plus size={13} /> Add Service
+        </Button>
+      </div>
+
+      <div
+        className="rounded-xl overflow-hidden border"
+        style={{ borderColor: "#E6ECF2" }}
+      >
+        <Table>
+          <TableHeader>
+            <TableRow style={{ background: "#F7F9FC" }}>
+              <TableHead className="text-xs">Icon</TableHead>
+              <TableHead className="text-xs">Name</TableHead>
+              <TableHead className="text-xs">Apply Link</TableHead>
+              <TableHead className="text-xs text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {services.map((s, i) => (
+              <TableRow
+                key={s.id}
+                data-ocid={`admin.docs.services.row.${i + 1}`}
+              >
+                <TableCell className="text-xl">{s.icon}</TableCell>
+                <TableCell className="font-medium text-sm">{s.name}</TableCell>
+                <TableCell
+                  className="text-xs truncate max-w-[140px]"
+                  style={{ color: "#1FB6B2" }}
+                >
+                  {s.applyLink}
+                </TableCell>
+                <TableCell className="text-right">
+                  <div className="flex gap-2 justify-end">
+                    <Button
+                      data-ocid={`admin.docs.services.edit.${i + 1}.button`}
+                      size="sm"
+                      variant="outline"
+                      className="h-7 px-2"
+                      onClick={() => openEdit(s)}
+                    >
+                      <Pencil size={11} />
+                    </Button>
+                    <Button
+                      data-ocid={`admin.docs.services.delete.${i + 1}.button`}
+                      size="sm"
+                      variant="destructive"
+                      className="h-7 px-2"
+                      onClick={() => handleDelete(s.id)}
+                    >
+                      <Trash2 size={11} />
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent
+          className="max-w-lg max-h-[90vh] overflow-y-auto"
+          data-ocid="admin.docs.services.dialog"
+        >
+          <DialogHeader>
+            <DialogTitle>
+              {editSvc ? "Edit Service" : "Add New Service"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-3 py-2">
+            <div className="grid grid-cols-4 gap-3">
+              <div>
+                <Label htmlFor="svc-icon" className="text-xs">
+                  Icon
+                </Label>
+                <Input
+                  data-ocid="admin.docs.services.icon.input"
+                  id="svc-icon"
+                  value={form.icon}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, icon: e.target.value }))
+                  }
+                  className="mt-1"
+                />
+              </div>
+              <div className="col-span-3">
+                <Label htmlFor="svc-name" className="text-xs">
+                  Name *
+                </Label>
+                <Input
+                  data-ocid="admin.docs.services.name.input"
+                  id="svc-name"
+                  value={form.name}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, name: e.target.value }))
+                  }
+                  placeholder="Udyam Registration"
+                  className="mt-1"
+                />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="svc-desc" className="text-xs">
+                Description
+              </Label>
+              <Textarea
+                data-ocid="admin.docs.services.desc.textarea"
+                id="svc-desc"
+                value={form.description}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, description: e.target.value }))
+                }
+                rows={2}
+                className="mt-1 text-xs"
+              />
+            </div>
+            <div>
+              <Label htmlFor="svc-link" className="text-xs">
+                Apply Link (URL — e.g. /udyam-registration)
+              </Label>
+              <Input
+                data-ocid="admin.docs.services.link.input"
+                id="svc-link"
+                value={form.applyLink}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, applyLink: e.target.value }))
+                }
+                placeholder="/udyam-registration"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label htmlFor="svc-guidance" className="text-xs">
+                Guidance Text
+              </Label>
+              <Textarea
+                data-ocid="admin.docs.services.guidance.textarea"
+                id="svc-guidance"
+                value={form.guidance}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, guidance: e.target.value }))
+                }
+                rows={2}
+                className="mt-1 text-xs"
+              />
+            </div>
+            <div>
+              <Label htmlFor="svc-htitle" className="text-xs">
+                Hero Title
+              </Label>
+              <Input
+                data-ocid="admin.docs.services.herotitle.input"
+                id="svc-htitle"
+                value={form.heroTitle}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, heroTitle: e.target.value }))
+                }
+                placeholder="Manash PC World - NextGen Udyam Registration"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label htmlFor="svc-hsubtitle" className="text-xs">
+                Hero Subtitle
+              </Label>
+              <Input
+                data-ocid="admin.docs.services.herosubtitle.input"
+                id="svc-hsubtitle"
+                value={form.heroSubtitle}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, heroSubtitle: e.target.value }))
+                }
+                placeholder="Without OTP User Collect Certificate"
+                className="mt-1"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              data-ocid="admin.docs.services.submit.button"
+              onClick={handleSave}
+              style={{ background: "#1FB6B2", color: "#fff" }}
+            >
+              <Save size={13} className="mr-1" />
+              {editSvc ? "Update" : "Add Service"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+// ─── Document Form ────────────────────────────────────────────────────────────
 interface DocFormData {
   title: string;
   category: DocumentCategory;
@@ -1492,6 +2689,32 @@ function DocumentsTab() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* ─── Section D: Document Hub Settings (Hero + CSC URLs) ─── */}
+      <div className="mt-8 mb-4">
+        <div
+          className="rounded-xl px-4 py-2.5 mb-5 flex items-center gap-2"
+          style={{
+            background:
+              "linear-gradient(90deg, rgba(212,175,55,0.15), transparent)",
+            borderLeft: "3px solid #D4AF37",
+          }}
+        >
+          <FileText size={15} style={{ color: "#D4AF37" }} />
+          <h4 className="font-bold text-sm" style={{ color: "#D4AF37" }}>
+            📄 Document Hub Settings
+          </h4>
+        </div>
+      </div>
+
+      {/* Gov ID Cards Management */}
+      <GovIDCardsAdmin />
+
+      {/* Gov Forms Management */}
+      <GovFormsAdmin />
+
+      {/* Special Services Management */}
+      <SpecialServicesAdmin />
     </div>
   );
 }
@@ -1529,6 +2752,32 @@ function SongsTab() {
   const [editingSong, setEditingSong] = useState<Song | null>(null);
   const [form, setForm] = useState<SongFormData>(DEFAULT_SONG);
   const [deleteConfirmId, setDeleteConfirmId] = useState<bigint | null>(null);
+
+  // Featured Movie (localStorage)
+  const [movieLink, setMovieLink] = useState<string>(() => {
+    try {
+      return localStorage.getItem("zubeenFeaturedMovie") || "";
+    } catch {
+      return "";
+    }
+  });
+
+  const handleSaveMovie = () => {
+    // Accept full YouTube URL or just the video ID
+    let videoId = movieLink.trim();
+    const ytMatch = videoId.match(
+      /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/,
+    );
+    if (ytMatch) videoId = ytMatch[1];
+    try {
+      localStorage.setItem("zubeenFeaturedMovie", videoId);
+      toast.success(
+        "Featured Movie saved! Reload the Zubeen Garg page to see it.",
+      );
+    } catch {
+      toast.error("Failed to save movie link.");
+    }
+  };
 
   const openAdd = () => {
     setEditingSong(null);
@@ -1595,6 +2844,57 @@ function SongsTab() {
 
   return (
     <div>
+      {/* Featured Movie Section */}
+      <div
+        className="rounded-2xl p-5 mb-6"
+        style={{
+          background: "linear-gradient(135deg, #1A0F00, #0F0900)",
+          border: "1px solid rgba(212,175,55,0.3)",
+        }}
+      >
+        <div className="flex items-center gap-3 mb-4">
+          <div
+            className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
+            style={{
+              background: "rgba(212,175,55,0.15)",
+              border: "1px solid rgba(212,175,55,0.3)",
+            }}
+          >
+            <Clapperboard size={16} style={{ color: "#D4AF37" }} />
+          </div>
+          <div>
+            <h4 className="font-bold text-sm" style={{ color: "#F0E0A0" }}>
+              🎬 Zubeen Garg — Featured Movie
+            </h4>
+            <p className="text-xs" style={{ color: "#6B5B3A" }}>
+              Paste a YouTube URL or Video ID. Shown on the tribute page.
+            </p>
+          </div>
+        </div>
+        <div className="flex gap-3">
+          <Input
+            data-ocid="admin.songs.movie_link.input"
+            value={movieLink}
+            onChange={(e) => setMovieLink(e.target.value)}
+            placeholder="https://youtube.com/watch?v=... or video ID"
+            className="flex-1 text-sm"
+            style={{
+              background: "rgba(255,255,255,0.06)",
+              borderColor: "rgba(212,175,55,0.3)",
+              color: "#E8D5A0",
+            }}
+          />
+          <Button
+            data-ocid="admin.songs.save_movie.button"
+            onClick={handleSaveMovie}
+            className="gap-1.5 flex-shrink-0 font-bold"
+            style={{ background: "#D4AF37", color: "#0B0E14" }}
+          >
+            <Save size={14} /> Save Movie
+          </Button>
+        </div>
+      </div>
+
       <div className="flex items-center justify-between mb-5">
         <h3 className="font-bold text-lg" style={{ color: "#0B1F2E" }}>
           Songs
@@ -1763,7 +3063,7 @@ function SongsTab() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {Object.values(SongStyle).map((s) => (
+                    {(Object.values(SongStyle) as string[]).map((s) => (
                       <SelectItem key={s} value={s}>
                         {s.charAt(0).toUpperCase() + s.slice(1)}
                       </SelectItem>
@@ -1783,7 +3083,7 @@ function SongsTab() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {Object.values(SongLanguage).map((l) => (
+                    {(Object.values(SongLanguage) as string[]).map((l) => (
                       <SelectItem key={l} value={l}>
                         {l.charAt(0).toUpperCase() + l.slice(1)}
                       </SelectItem>
@@ -1916,6 +3216,233 @@ function SiteSettingsTab() {
   const saveSettings = useSaveSiteSettings();
   const [form, setForm] = useState<SiteSettings>(DEFAULT_SETTINGS);
 
+  // localStorage-only hero title/subtitle
+  const [localHeroTitle, setLocalHeroTitle] = useState<string>(() => {
+    try {
+      return localStorage.getItem("siteHeroTitle") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [localHeroSubtitle, setLocalHeroSubtitle] = useState<string>(() => {
+    try {
+      return localStorage.getItem("siteHeroSubtitle") || "";
+    } catch {
+      return "";
+    }
+  });
+
+  const handleSaveLocalHero = () => {
+    try {
+      localStorage.setItem("siteHeroTitle", localHeroTitle);
+      localStorage.setItem("siteHeroSubtitle", localHeroSubtitle);
+      toast.success("Hero text saved! Reload the homepage to see changes.");
+    } catch {
+      toast.error("Failed to save hero text.");
+    }
+  };
+
+  // Store hero
+  const [localStoreHeroTitle, setLocalStoreHeroTitle] = useState<string>(() => {
+    try {
+      return localStorage.getItem("siteStoreHeroTitle") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [localStoreHeroSubtitle, setLocalStoreHeroSubtitle] = useState<string>(
+    () => {
+      try {
+        return localStorage.getItem("siteStoreHeroSubtitle") || "";
+      } catch {
+        return "";
+      }
+    },
+  );
+  const handleSaveStoreHero = () => {
+    try {
+      localStorage.setItem("siteStoreHeroTitle", localStoreHeroTitle);
+      localStorage.setItem("siteStoreHeroSubtitle", localStoreHeroSubtitle);
+      toast.success("Store hero saved! Reload the Store page to see changes.");
+    } catch {
+      toast.error("Failed to save.");
+    }
+  };
+
+  // Jobs hero
+  const [localJobsHeroTitle, setLocalJobsHeroTitle] = useState<string>(() => {
+    try {
+      return localStorage.getItem("siteJobsHeroTitle") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [localJobsHeroSubtitle, setLocalJobsHeroSubtitle] = useState<string>(
+    () => {
+      try {
+        return localStorage.getItem("siteJobsHeroSubtitle") || "";
+      } catch {
+        return "";
+      }
+    },
+  );
+  const handleSaveJobsHero = () => {
+    try {
+      localStorage.setItem("siteJobsHeroTitle", localJobsHeroTitle);
+      localStorage.setItem("siteJobsHeroSubtitle", localJobsHeroSubtitle);
+      toast.success("Jobs hero saved! Reload the Jobs page to see changes.");
+    } catch {
+      toast.error("Failed to save.");
+    }
+  };
+
+  // Docs hero
+  const [localDocsHeroTitle, setLocalDocsHeroTitle] = useState<string>(() => {
+    try {
+      return localStorage.getItem("siteDocsHeroTitle") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [localDocsHeroSubtitle, setLocalDocsHeroSubtitle] = useState<string>(
+    () => {
+      try {
+        return localStorage.getItem("siteDocsHeroSubtitle") || "";
+      } catch {
+        return "";
+      }
+    },
+  );
+  const handleSaveDocsHero = () => {
+    try {
+      localStorage.setItem("siteDocsHeroTitle", localDocsHeroTitle);
+      localStorage.setItem("siteDocsHeroSubtitle", localDocsHeroSubtitle);
+      toast.success(
+        "Docs hero saved! Reload the Documents page to see changes.",
+      );
+    } catch {
+      toast.error("Failed to save.");
+    }
+  };
+
+  // Contact Us hero
+  const [contactHeroTitle, setContactHeroTitle] = useState<string>(() => {
+    try {
+      return localStorage.getItem("siteContactHeroTitle") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [contactHeroSubtitle, setContactHeroSubtitle] = useState<string>(() => {
+    try {
+      return localStorage.getItem("siteContactHeroSubtitle") || "";
+    } catch {
+      return "";
+    }
+  });
+  const handleSaveContactHero = () => {
+    try {
+      localStorage.setItem("siteContactHeroTitle", contactHeroTitle);
+      localStorage.setItem("siteContactHeroSubtitle", contactHeroSubtitle);
+      toast.success(
+        "Contact Us hero saved! Reload the Contact page to see changes.",
+      );
+    } catch {
+      toast.error("Failed to save.");
+    }
+  };
+
+  // CSC Button URLs
+  const [cscLoginUrl, setCscLoginUrl] = useState<string>(() => {
+    try {
+      return localStorage.getItem("cscLoginUrl") || "https://www.csc.gov.in/";
+    } catch {
+      return "https://www.csc.gov.in/";
+    }
+  });
+  const [cscVleUrl, setCscVleUrl] = useState<string>(() => {
+    try {
+      return (
+        localStorage.getItem("cscVleRegisterUrl") ||
+        "https://register.csc.gov.in/"
+      );
+    } catch {
+      return "https://register.csc.gov.in/";
+    }
+  });
+  const handleSaveCscUrls = () => {
+    try {
+      localStorage.setItem(
+        "cscLoginUrl",
+        cscLoginUrl || "https://www.csc.gov.in/",
+      );
+      localStorage.setItem(
+        "cscVleRegisterUrl",
+        cscVleUrl || "https://register.csc.gov.in/",
+      );
+      toast.success(
+        "CSC URLs saved! Reload the Documents page to see changes.",
+      );
+    } catch {
+      toast.error("Failed to save.");
+    }
+  };
+
+  // Admit Card settings
+  const DEFAULT_ADMIT_CATS = [
+    "Education",
+    "Exam",
+    "Other Government Exam",
+    "Upcoming Admit Card",
+  ];
+  const [admitCardHeroTitle, setAdmitCardHeroTitle] = useState<string>(() => {
+    try {
+      return localStorage.getItem("admitCardHeroTitle") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [admitCardHeroSubtitle, setAdmitCardHeroSubtitle] = useState<string>(
+    () => {
+      try {
+        return localStorage.getItem("admitCardHeroSubtitle") || "";
+      } catch {
+        return "";
+      }
+    },
+  );
+  const [admitCardCategories, setAdmitCardCategories] = useState<string[]>(
+    () => {
+      try {
+        const saved = localStorage.getItem("admitCardNavCategories");
+        if (saved) return JSON.parse(saved) as string[];
+      } catch {
+        /* ignore */
+      }
+      return [...DEFAULT_ADMIT_CATS];
+    },
+  );
+  const handleSaveAdmitCardHero = () => {
+    try {
+      localStorage.setItem("admitCardHeroTitle", admitCardHeroTitle);
+      localStorage.setItem("admitCardHeroSubtitle", admitCardHeroSubtitle);
+      toast.success("Admit Card hero saved!");
+    } catch {
+      toast.error("Failed to save.");
+    }
+  };
+  const handleSaveAdmitCategories = () => {
+    try {
+      localStorage.setItem(
+        "admitCardNavCategories",
+        JSON.stringify(admitCardCategories.filter(Boolean)),
+      );
+      toast.success("Admit Card categories saved!");
+    } catch {
+      toast.error("Failed to save.");
+    }
+  };
+
   useEffect(() => {
     if (savedSettings) {
       setForm(savedSettings);
@@ -1969,6 +3496,652 @@ function SiteSettingsTab() {
           )}
           Load Current
         </Button>
+      </div>
+
+      {/* Homepage Hero Text (localStorage only) */}
+      <div
+        className="rounded-2xl p-5 mb-6"
+        style={{
+          background: "linear-gradient(135deg, #061A2A, #0B1F2E)",
+          border: "1px solid rgba(31,182,178,0.25)",
+        }}
+      >
+        <div className="flex items-center gap-3 mb-4">
+          <div
+            className="w-8 h-8 rounded-lg flex items-center justify-center"
+            style={{ background: "rgba(31,182,178,0.15)" }}
+          >
+            <Pencil size={15} style={{ color: "#1FB6B2" }} />
+          </div>
+          <div>
+            <h4 className="font-bold text-sm text-white">
+              ✏️ Homepage Hero Text (Instant Edit)
+            </h4>
+            <p className="text-xs" style={{ color: "#8BA5BB" }}>
+              Saved locally — visible on reload. No backend needed.
+            </p>
+          </div>
+        </div>
+        <div className="space-y-3">
+          <div>
+            <Label
+              htmlFor="ls-hero-title"
+              className="text-xs mb-1.5 block font-semibold"
+              style={{ color: "#C7D2E0" }}
+            >
+              Hero Title
+            </Label>
+            <Input
+              data-ocid="admin.settings.local_herotitle.input"
+              id="ls-hero-title"
+              value={localHeroTitle}
+              onChange={(e) => setLocalHeroTitle(e.target.value)}
+              placeholder="Your One-Stop (default)"
+              style={{
+                background: "rgba(255,255,255,0.07)",
+                borderColor: "rgba(31,182,178,0.3)",
+                color: "#fff",
+              }}
+            />
+          </div>
+          <div>
+            <Label
+              htmlFor="ls-hero-subtitle"
+              className="text-xs mb-1.5 block font-semibold"
+              style={{ color: "#C7D2E0" }}
+            >
+              Hero Subtitle / Description
+            </Label>
+            <Textarea
+              data-ocid="admin.settings.local_herosubtitle.textarea"
+              id="ls-hero-subtitle"
+              value={localHeroSubtitle}
+              onChange={(e) => setLocalHeroSubtitle(e.target.value)}
+              placeholder="Computer repairs, electronics store, government job alerts..."
+              rows={2}
+              style={{
+                background: "rgba(255,255,255,0.07)",
+                borderColor: "rgba(31,182,178,0.3)",
+                color: "#fff",
+              }}
+            />
+          </div>
+        </div>
+        <div className="flex justify-end mt-4">
+          <Button
+            data-ocid="admin.settings.save_local_hero.button"
+            onClick={handleSaveLocalHero}
+            className="gap-2"
+            style={{ background: "#1FB6B2", color: "#fff" }}
+          >
+            <Save size={14} />
+            Save Hero Text
+          </Button>
+        </div>
+      </div>
+
+      {/* Store Page Hero */}
+      <div
+        className="rounded-2xl p-5 mb-6"
+        style={{
+          background: "linear-gradient(135deg, #061A2A, #0B1F2E)",
+          border: "1px solid rgba(40,116,240,0.25)",
+        }}
+      >
+        <div className="flex items-center gap-3 mb-4">
+          <div
+            className="w-8 h-8 rounded-lg flex items-center justify-center"
+            style={{ background: "rgba(40,116,240,0.15)" }}
+          >
+            <Package size={15} style={{ color: "#2874F0" }} />
+          </div>
+          <div>
+            <h4 className="font-bold text-sm text-white">
+              🛒 Store Page Hero Text
+            </h4>
+            <p className="text-xs" style={{ color: "#8BA5BB" }}>
+              Edits the Store page header title and subtitle.
+            </p>
+          </div>
+        </div>
+        <div className="space-y-3">
+          <div>
+            <Label
+              htmlFor="ls-store-title"
+              className="text-xs mb-1.5 block font-semibold"
+              style={{ color: "#C7D2E0" }}
+            >
+              Store Hero Title
+            </Label>
+            <Input
+              data-ocid="admin.settings.store_herotitle.input"
+              id="ls-store-title"
+              value={localStoreHeroTitle}
+              onChange={(e) => setLocalStoreHeroTitle(e.target.value)}
+              placeholder="Electronics & Computer Store (default)"
+              style={{
+                background: "rgba(255,255,255,0.07)",
+                borderColor: "rgba(40,116,240,0.3)",
+                color: "#fff",
+              }}
+            />
+          </div>
+          <div>
+            <Label
+              htmlFor="ls-store-subtitle"
+              className="text-xs mb-1.5 block font-semibold"
+              style={{ color: "#C7D2E0" }}
+            >
+              Store Hero Subtitle
+            </Label>
+            <Textarea
+              data-ocid="admin.settings.store_herosubtitle.textarea"
+              id="ls-store-subtitle"
+              value={localStoreHeroSubtitle}
+              onChange={(e) => setLocalStoreHeroSubtitle(e.target.value)}
+              placeholder="50,000+ products across 20+ categories"
+              rows={2}
+              style={{
+                background: "rgba(255,255,255,0.07)",
+                borderColor: "rgba(40,116,240,0.3)",
+                color: "#fff",
+              }}
+            />
+          </div>
+        </div>
+        <div className="flex justify-end mt-4">
+          <Button
+            data-ocid="admin.settings.save_store_hero.button"
+            onClick={handleSaveStoreHero}
+            className="gap-2"
+            style={{ background: "#2874F0", color: "#fff" }}
+          >
+            <Save size={14} />
+            Save Store Hero
+          </Button>
+        </div>
+      </div>
+
+      {/* Jobs Page Hero */}
+      <div
+        className="rounded-2xl p-5 mb-6"
+        style={{
+          background: "linear-gradient(135deg, #061A2A, #0B1F2E)",
+          border: "1px solid rgba(99,102,241,0.25)",
+        }}
+      >
+        <div className="flex items-center gap-3 mb-4">
+          <div
+            className="w-8 h-8 rounded-lg flex items-center justify-center"
+            style={{ background: "rgba(99,102,241,0.15)" }}
+          >
+            <Briefcase size={15} style={{ color: "#6366F1" }} />
+          </div>
+          <div>
+            <h4 className="font-bold text-sm text-white">
+              💼 Jobs Page Hero Text
+            </h4>
+            <p className="text-xs" style={{ color: "#8BA5BB" }}>
+              Edits the Jobs Portal page header title and subtitle.
+            </p>
+          </div>
+        </div>
+        <div className="space-y-3">
+          <div>
+            <Label
+              htmlFor="ls-jobs-title"
+              className="text-xs mb-1.5 block font-semibold"
+              style={{ color: "#C7D2E0" }}
+            >
+              Jobs Hero Title
+            </Label>
+            <Input
+              data-ocid="admin.settings.jobs_herotitle.input"
+              id="ls-jobs-title"
+              value={localJobsHeroTitle}
+              onChange={(e) => setLocalJobsHeroTitle(e.target.value)}
+              placeholder="Job Portal (default)"
+              style={{
+                background: "rgba(255,255,255,0.07)",
+                borderColor: "rgba(99,102,241,0.3)",
+                color: "#fff",
+              }}
+            />
+          </div>
+          <div>
+            <Label
+              htmlFor="ls-jobs-subtitle"
+              className="text-xs mb-1.5 block font-semibold"
+              style={{ color: "#C7D2E0" }}
+            >
+              Jobs Hero Subtitle
+            </Label>
+            <Textarea
+              data-ocid="admin.settings.jobs_herosubtitle.textarea"
+              id="ls-jobs-subtitle"
+              value={localJobsHeroSubtitle}
+              onChange={(e) => setLocalJobsHeroSubtitle(e.target.value)}
+              placeholder="Latest government and private sector job notifications..."
+              rows={2}
+              style={{
+                background: "rgba(255,255,255,0.07)",
+                borderColor: "rgba(99,102,241,0.3)",
+                color: "#fff",
+              }}
+            />
+          </div>
+        </div>
+        <div className="flex justify-end mt-4">
+          <Button
+            data-ocid="admin.settings.save_jobs_hero.button"
+            onClick={handleSaveJobsHero}
+            className="gap-2"
+            style={{ background: "#6366F1", color: "#fff" }}
+          >
+            <Save size={14} />
+            Save Jobs Hero
+          </Button>
+        </div>
+      </div>
+
+      {/* Documents Page Hero */}
+      <div
+        className="rounded-2xl p-5 mb-6"
+        style={{
+          background: "linear-gradient(135deg, #061A2A, #0B1F2E)",
+          border: "1px solid rgba(16,185,129,0.25)",
+        }}
+      >
+        <div className="flex items-center gap-3 mb-4">
+          <div
+            className="w-8 h-8 rounded-lg flex items-center justify-center"
+            style={{ background: "rgba(16,185,129,0.15)" }}
+          >
+            <FileText size={15} style={{ color: "#10B981" }} />
+          </div>
+          <div>
+            <h4 className="font-bold text-sm text-white">
+              📄 Documents Page Hero Text
+            </h4>
+            <p className="text-xs" style={{ color: "#8BA5BB" }}>
+              Edits the Document Hub page header title and subtitle.
+            </p>
+          </div>
+        </div>
+        <div className="space-y-3">
+          <div>
+            <Label
+              htmlFor="ls-docs-title"
+              className="text-xs mb-1.5 block font-semibold"
+              style={{ color: "#C7D2E0" }}
+            >
+              Documents Hero Title
+            </Label>
+            <Input
+              data-ocid="admin.settings.docs_herotitle.input"
+              id="ls-docs-title"
+              value={localDocsHeroTitle}
+              onChange={(e) => setLocalDocsHeroTitle(e.target.value)}
+              placeholder="Government ID & Document Hub (default)"
+              style={{
+                background: "rgba(255,255,255,0.07)",
+                borderColor: "rgba(16,185,129,0.3)",
+                color: "#fff",
+              }}
+            />
+          </div>
+          <div>
+            <Label
+              htmlFor="ls-docs-subtitle"
+              className="text-xs mb-1.5 block font-semibold"
+              style={{ color: "#C7D2E0" }}
+            >
+              Documents Hero Subtitle
+            </Label>
+            <Textarea
+              data-ocid="admin.settings.docs_herosubtitle.textarea"
+              id="ls-docs-subtitle"
+              value={localDocsHeroSubtitle}
+              onChange={(e) => setLocalDocsHeroSubtitle(e.target.value)}
+              placeholder="Step-by-step guidance for all major government documents..."
+              rows={2}
+              style={{
+                background: "rgba(255,255,255,0.07)",
+                borderColor: "rgba(16,185,129,0.3)",
+                color: "#fff",
+              }}
+            />
+          </div>
+        </div>
+        <div className="flex justify-end mt-4">
+          <Button
+            data-ocid="admin.settings.save_docs_hero.button"
+            onClick={handleSaveDocsHero}
+            className="gap-2"
+            style={{ background: "#10B981", color: "#fff" }}
+          >
+            <Save size={14} />
+            Save Docs Hero
+          </Button>
+        </div>
+      </div>
+
+      {/* SECTION A — Contact Us Page Hero */}
+      <div
+        className="rounded-2xl p-5 mb-6"
+        style={{
+          background: "linear-gradient(135deg, #061A2A, #0B1F2E)",
+          border: "1px solid rgba(8,145,178,0.35)",
+        }}
+      >
+        <div className="flex items-center gap-3 mb-4">
+          <div
+            className="w-8 h-8 rounded-lg flex items-center justify-center"
+            style={{ background: "rgba(8,145,178,0.18)" }}
+          >
+            <Globe size={15} style={{ color: "#0891B2" }} />
+          </div>
+          <div>
+            <h4 className="font-bold text-sm text-white">
+              📞 Contact Us Page Hero Text
+            </h4>
+            <p className="text-xs" style={{ color: "#8BA5BB" }}>
+              Edits the Contact Us page hero title and subtitle.
+            </p>
+          </div>
+        </div>
+        <div className="space-y-3">
+          <div>
+            <Label
+              htmlFor="ls-contact-title"
+              className="text-xs mb-1.5 block font-semibold"
+              style={{ color: "#C7D2E0" }}
+            >
+              Contact Us Hero Title
+            </Label>
+            <Input
+              data-ocid="admin.settings.contact_herotitle.input"
+              id="ls-contact-title"
+              value={contactHeroTitle}
+              onChange={(e) => setContactHeroTitle(e.target.value)}
+              placeholder="Contact NextGen IT Hub (default)"
+              style={{
+                background: "rgba(255,255,255,0.07)",
+                borderColor: "rgba(8,145,178,0.3)",
+                color: "#fff",
+              }}
+            />
+          </div>
+          <div>
+            <Label
+              htmlFor="ls-contact-subtitle"
+              className="text-xs mb-1.5 block font-semibold"
+              style={{ color: "#C7D2E0" }}
+            >
+              Contact Us Hero Subtitle
+            </Label>
+            <Textarea
+              data-ocid="admin.settings.contact_herosubtitle.textarea"
+              id="ls-contact-subtitle"
+              value={contactHeroSubtitle}
+              onChange={(e) => setContactHeroSubtitle(e.target.value)}
+              placeholder="We are here to help you. Reach out to us anytime."
+              rows={2}
+              style={{
+                background: "rgba(255,255,255,0.07)",
+                borderColor: "rgba(8,145,178,0.3)",
+                color: "#fff",
+              }}
+            />
+          </div>
+        </div>
+        <div className="flex justify-end mt-4">
+          <Button
+            data-ocid="admin.settings.save_contact_hero.button"
+            onClick={handleSaveContactHero}
+            className="gap-2"
+            style={{ background: "#0891B2", color: "#fff" }}
+          >
+            <Save size={14} />
+            Save Contact Hero
+          </Button>
+        </div>
+      </div>
+
+      {/* SECTION B — CSC Button URLs */}
+      <div
+        className="rounded-2xl p-5 mb-6"
+        style={{
+          background: "#F7F9FC",
+          border: "1px solid #E6ECF2",
+        }}
+      >
+        <div className="flex items-center gap-3 mb-4">
+          <div
+            className="w-8 h-8 rounded-lg flex items-center justify-center"
+            style={{ background: "rgba(40,116,240,0.12)" }}
+          >
+            <Key size={15} style={{ color: "#2874F0" }} />
+          </div>
+          <div>
+            <h4 className="font-bold text-sm" style={{ color: "#0B1F2E" }}>
+              🏛️ CSC Button URLs
+            </h4>
+            <p className="text-xs" style={{ color: "#8BA5BB" }}>
+              Customize the CSC Login and CSC VLE Register button links in
+              Document Hub.
+            </p>
+          </div>
+        </div>
+        <div className="space-y-3">
+          <div>
+            <Label
+              htmlFor="csc-login-url"
+              className="text-xs font-semibold mb-1.5 block"
+              style={{ color: "#5B6776" }}
+            >
+              CSC Login Button URL
+            </Label>
+            <Input
+              data-ocid="admin.settings.csc_login_url.input"
+              id="csc-login-url"
+              type="url"
+              value={cscLoginUrl}
+              onChange={(e) => setCscLoginUrl(e.target.value)}
+              placeholder="https://www.csc.gov.in/"
+              className="text-sm"
+            />
+          </div>
+          <div>
+            <Label
+              htmlFor="csc-vle-url"
+              className="text-xs font-semibold mb-1.5 block"
+              style={{ color: "#5B6776" }}
+            >
+              CSC VLE Register Button URL
+            </Label>
+            <Input
+              data-ocid="admin.settings.csc_vle_url.input"
+              id="csc-vle-url"
+              type="url"
+              value={cscVleUrl}
+              onChange={(e) => setCscVleUrl(e.target.value)}
+              placeholder="https://register.csc.gov.in/"
+              className="text-sm"
+            />
+          </div>
+        </div>
+        <div className="flex justify-end mt-4">
+          <Button
+            data-ocid="admin.settings.save_csc_urls.button"
+            onClick={handleSaveCscUrls}
+            className="gap-2"
+            style={{ background: "#2874F0", color: "#fff" }}
+          >
+            <Save size={14} />
+            Save CSC URLs
+          </Button>
+        </div>
+      </div>
+
+      {/* SECTION C — Admit Card Section Settings */}
+      <div
+        className="rounded-2xl p-5 mb-6"
+        style={{
+          background: "linear-gradient(135deg, #061A2A, #0B1F2E)",
+          border: "1px solid rgba(212,175,55,0.35)",
+        }}
+      >
+        <div className="flex items-center gap-3 mb-4">
+          <div
+            className="w-8 h-8 rounded-lg flex items-center justify-center"
+            style={{ background: "rgba(212,175,55,0.15)" }}
+          >
+            <FileText size={15} style={{ color: "#D4AF37" }} />
+          </div>
+          <div>
+            <h4 className="font-bold text-sm text-white">
+              🎓 Admit Card Section Settings
+            </h4>
+            <p className="text-xs" style={{ color: "#8BA5BB" }}>
+              Edit the Admit Card widget hero text and navigation categories.
+            </p>
+          </div>
+        </div>
+        <div className="space-y-3 mb-4">
+          <div>
+            <Label
+              htmlFor="admit-hero-title"
+              className="text-xs mb-1.5 block font-semibold"
+              style={{ color: "#C7D2E0" }}
+            >
+              Hero Title
+            </Label>
+            <Input
+              data-ocid="admin.settings.admitcard_title.input"
+              id="admit-hero-title"
+              value={admitCardHeroTitle}
+              onChange={(e) => setAdmitCardHeroTitle(e.target.value)}
+              placeholder="Admit Card (default)"
+              style={{
+                background: "rgba(255,255,255,0.07)",
+                borderColor: "rgba(212,175,55,0.3)",
+                color: "#fff",
+              }}
+            />
+          </div>
+          <div>
+            <Label
+              htmlFor="admit-hero-subtitle"
+              className="text-xs mb-1.5 block font-semibold"
+              style={{ color: "#C7D2E0" }}
+            >
+              Hero Subtitle
+            </Label>
+            <Textarea
+              data-ocid="admin.settings.admitcard_subtitle.textarea"
+              id="admit-hero-subtitle"
+              value={admitCardHeroSubtitle}
+              onChange={(e) => setAdmitCardHeroSubtitle(e.target.value)}
+              placeholder="Download your admit cards for exams and recruitments (default)"
+              rows={2}
+              style={{
+                background: "rgba(255,255,255,0.07)",
+                borderColor: "rgba(212,175,55,0.3)",
+                color: "#fff",
+              }}
+            />
+          </div>
+        </div>
+        <div className="flex justify-end mb-5">
+          <Button
+            data-ocid="admin.settings.save_admitcard_hero.button"
+            onClick={handleSaveAdmitCardHero}
+            className="gap-2"
+            style={{ background: "#D4AF37", color: "#0B1F2E" }}
+          >
+            <Save size={14} />
+            Save Admit Card Hero
+          </Button>
+        </div>
+
+        {/* Navigation Categories */}
+        <div
+          className="rounded-xl p-4"
+          style={{
+            background: "rgba(255,255,255,0.05)",
+            border: "1px solid rgba(212,175,55,0.2)",
+          }}
+        >
+          <p
+            className="text-xs font-bold uppercase tracking-wider mb-3"
+            style={{ color: "#D4AF37" }}
+          >
+            Navigation Categories
+          </p>
+          <div className="space-y-2 mb-3">
+            {admitCardCategories.map((cat, idx) => (
+              <div
+                key={`admitcat-${String(idx)}`}
+                className="flex items-center gap-2"
+              >
+                <Input
+                  data-ocid={`admin.settings.admitcard_cat.${idx + 1}.input`}
+                  value={cat}
+                  onChange={(e) => {
+                    const updated = [...admitCardCategories];
+                    updated[idx] = e.target.value;
+                    setAdmitCardCategories(updated);
+                  }}
+                  className="flex-1 text-sm"
+                  placeholder={`Category ${idx + 1}`}
+                  style={{
+                    background: "rgba(255,255,255,0.07)",
+                    borderColor: "rgba(212,175,55,0.25)",
+                    color: "#fff",
+                  }}
+                />
+                <Button
+                  data-ocid={`admin.settings.admitcard_cat_delete.${idx + 1}.button`}
+                  size="sm"
+                  variant="destructive"
+                  className="h-8 w-8 p-0 flex-shrink-0"
+                  onClick={() =>
+                    setAdmitCardCategories(
+                      admitCardCategories.filter((_, i) => i !== idx),
+                    )
+                  }
+                  aria-label={`Delete category ${idx + 1}`}
+                >
+                  <Trash2 size={12} />
+                </Button>
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              data-ocid="admin.settings.admitcard_cat_add.button"
+              size="sm"
+              variant="outline"
+              className="gap-1.5"
+              style={{ borderColor: "rgba(212,175,55,0.4)", color: "#D4AF37" }}
+              onClick={() =>
+                setAdmitCardCategories([...admitCardCategories, ""])
+              }
+            >
+              <Plus size={13} /> Add Category
+            </Button>
+            <Button
+              data-ocid="admin.settings.save_admitcard_cats.button"
+              size="sm"
+              onClick={handleSaveAdmitCategories}
+              style={{ background: "#D4AF37", color: "#0B1F2E" }}
+              className="gap-1.5"
+            >
+              <Save size={13} /> Save Categories
+            </Button>
+          </div>
+        </div>
       </div>
 
       <div
@@ -3880,19 +6053,1009 @@ function PromoCodesTab() {
   );
 }
 
+// ---- Movies Tab ----
+function MoviesTab() {
+  const [movies, setMovies] = useState<AdminMovieItem[]>(() =>
+    loadAdminMovies(),
+  );
+  const [addOpen, setAddOpen] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
+  const [newYoutubeUrl, setNewYoutubeUrl] = useState("");
+  const [newDescription, setNewDescription] = useState("");
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  const handleAdd = () => {
+    if (!newTitle.trim() || !newYoutubeUrl.trim()) {
+      toast.error("Title and YouTube URL/ID are required.");
+      return;
+    }
+    const ytId = extractYTId(newYoutubeUrl);
+    const movie: AdminMovieItem = {
+      id: `movie_${Date.now()}`,
+      title: newTitle.trim(),
+      youtubeId: ytId,
+      description: newDescription.trim(),
+      addedAt: new Date().toISOString(),
+    };
+    const updated = [movie, ...movies];
+    setMovies(updated);
+    saveAdminMovies(updated);
+    toast.success("Movie added! Visible on the Zubeen Garg page.");
+    setNewTitle("");
+    setNewYoutubeUrl("");
+    setNewDescription("");
+    setAddOpen(false);
+  };
+
+  const handleDelete = (id: string) => {
+    const updated = movies.filter((m) => m.id !== id);
+    setMovies(updated);
+    saveAdminMovies(updated);
+    toast.success("Movie deleted.");
+    setDeleteId(null);
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h3 className="font-bold text-lg" style={{ color: "#0B1F2E" }}>
+            🎬 Movies Management
+          </h3>
+          <p className="text-sm" style={{ color: "#8BA5BB" }}>
+            Add and manage movies shown in Zubeen Garg tribute page
+          </p>
+        </div>
+        <Button
+          data-ocid="admin.movies.add.button"
+          size="sm"
+          onClick={() => setAddOpen(true)}
+          className="gap-1.5 rounded-full"
+          style={{ background: "#D4AF37", color: "#0B0E14" }}
+        >
+          <Plus size={14} /> Add Movie
+        </Button>
+      </div>
+
+      {movies.length === 0 ? (
+        <div
+          data-ocid="admin.movies.empty_state"
+          className="text-center py-16 rounded-xl"
+          style={{ background: "#F7F9FC", border: "1px dashed #E6ECF2" }}
+        >
+          <Clapperboard
+            size={40}
+            className="mx-auto mb-3"
+            style={{ color: "#C7D2E0" }}
+          />
+          <p style={{ color: "#5B6776" }}>
+            No movies added yet. Click "Add Movie" to get started.
+          </p>
+        </div>
+      ) : (
+        <div
+          className="rounded-xl overflow-hidden border"
+          style={{ borderColor: "#E6ECF2" }}
+        >
+          <Table data-ocid="admin.movies.table">
+            <TableHeader>
+              <TableRow style={{ background: "#F7F9FC" }}>
+                <TableHead>Title</TableHead>
+                <TableHead>YouTube ID</TableHead>
+                <TableHead>Description</TableHead>
+                <TableHead>Added</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {movies.map((movie, i) => (
+                <TableRow
+                  key={movie.id}
+                  data-ocid={`admin.movies.row.${i + 1}`}
+                >
+                  <TableCell className="font-medium text-sm">
+                    {movie.title}
+                  </TableCell>
+                  <TableCell>
+                    <a
+                      href={`https://www.youtube.com/watch?v=${movie.youtubeId}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs font-mono px-1.5 py-0.5 rounded"
+                      style={{
+                        background: "rgba(255,0,0,0.1)",
+                        color: "#DC2626",
+                      }}
+                    >
+                      {movie.youtubeId.substring(0, 11)}
+                    </a>
+                  </TableCell>
+                  <TableCell
+                    className="text-xs max-w-[180px] truncate"
+                    style={{ color: "#5B6776" }}
+                  >
+                    {movie.description || "—"}
+                  </TableCell>
+                  <TableCell className="text-xs" style={{ color: "#8BA5BB" }}>
+                    {new Date(movie.addedAt).toLocaleDateString("en-IN")}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      data-ocid={`admin.movies.delete.button.${i + 1}`}
+                      size="sm"
+                      variant="destructive"
+                      className="h-7 px-2 text-xs"
+                      onClick={() => setDeleteId(movie.id)}
+                    >
+                      <Trash2 size={11} />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      {/* Add Dialog */}
+      <Dialog open={addOpen} onOpenChange={setAddOpen}>
+        <DialogContent className="max-w-md" data-ocid="admin.movies.add.dialog">
+          <DialogHeader>
+            <DialogTitle>🎬 Add New Movie</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-2">
+            <div>
+              <Label htmlFor="movie-title">Movie Title *</Label>
+              <Input
+                data-ocid="admin.movies.title.input"
+                id="movie-title"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="e.g. Puberun (2003)"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label htmlFor="movie-yt">YouTube URL or Video ID *</Label>
+              <Input
+                data-ocid="admin.movies.youtube.input"
+                id="movie-yt"
+                value={newYoutubeUrl}
+                onChange={(e) => setNewYoutubeUrl(e.target.value)}
+                placeholder="https://youtube.com/watch?v=... or just the 11-char ID"
+                className="mt-1"
+              />
+              <p className="text-xs mt-1" style={{ color: "#8BA5BB" }}>
+                Both full URL and short ID formats are accepted.
+              </p>
+            </div>
+            <div>
+              <Label htmlFor="movie-desc">Description (optional)</Label>
+              <Textarea
+                data-ocid="admin.movies.description.textarea"
+                id="movie-desc"
+                value={newDescription}
+                onChange={(e) => setNewDescription(e.target.value)}
+                placeholder="Brief description of the movie..."
+                rows={2}
+                className="mt-1"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              data-ocid="admin.movies.cancel.button"
+              variant="outline"
+              onClick={() => setAddOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              data-ocid="admin.movies.submit.button"
+              onClick={handleAdd}
+              style={{ background: "#D4AF37", color: "#0B0E14" }}
+            >
+              <Plus size={14} className="mr-1.5" /> Add Movie
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirm */}
+      <Dialog
+        open={!!deleteId}
+        onOpenChange={(o) => {
+          if (!o) setDeleteId(null);
+        }}
+      >
+        <DialogContent
+          className="max-w-sm"
+          data-ocid="admin.movies.delete.dialog"
+        >
+          <DialogHeader>
+            <DialogTitle>Delete Movie?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm mt-2" style={{ color: "#5B6776" }}>
+            This will remove the movie from the Zubeen Garg page. Cannot be
+            undone.
+          </p>
+          <DialogFooter className="mt-4 gap-2">
+            <Button variant="outline" onClick={() => setDeleteId(null)}>
+              Cancel
+            </Button>
+            <Button
+              data-ocid="admin.movies.delete.confirm.button"
+              onClick={() => deleteId && handleDelete(deleteId)}
+              style={{ background: "#EF4444", color: "#fff" }}
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+// ---- Contact Page Admin Tab ----
+function ContactPageTab() {
+  const [adminPhoto, setAdminPhotoState] = useState(() =>
+    getContactAdminPhoto(),
+  );
+  const [heroParagraph, setHeroParagraphState] = useState(() =>
+    getContactHeroParagraph(),
+  );
+  const [aboutParagraph, setAboutParagraphState] = useState(() =>
+    getContactAboutParagraph(),
+  );
+  const [mapsEmbed, setMapsEmbedState] = useState(() => getContactMapsEmbed());
+  const [social, setSocialState] = useState(() => getContactSocialLinks());
+  const [certificates, setCertificatesState] = useState<ContactCertificate[]>(
+    () => getContactCertificates(),
+  );
+  const [newCertUrl, setNewCertUrl] = useState("");
+  const [newCertTitle, setNewCertTitle] = useState("");
+
+  const handleSaveAdminPhoto = () => {
+    setContactAdminPhoto(adminPhoto);
+    toast.success("Admin photo URL saved! Reload Contact page.");
+  };
+  const handleSaveHeroParagraph = () => {
+    setContactHeroParagraph(heroParagraph);
+    toast.success("Hero paragraph saved!");
+  };
+  const handleSaveAboutParagraph = () => {
+    setContactAboutParagraph(aboutParagraph);
+    toast.success("About paragraph saved!");
+  };
+  const handleSaveMapsEmbed = () => {
+    setContactMapsEmbed(mapsEmbed);
+    toast.success("Google Maps embed saved! Reload Contact page.");
+  };
+  const handleSaveSocial = () => {
+    setContactSocialLinks(social);
+    toast.success("Social links saved!");
+  };
+
+  const handleAddCert = () => {
+    if (!newCertUrl.trim()) {
+      toast.error("URL is required.");
+      return;
+    }
+    const newCert: ContactCertificate = {
+      id: `cert_${Date.now()}`,
+      url: newCertUrl.trim(),
+      title: newCertTitle.trim() || "Certificate",
+    };
+    const updated = [...certificates, newCert];
+    setCertificatesState(updated);
+    setContactCertificates(updated);
+    setNewCertUrl("");
+    setNewCertTitle("");
+    toast.success("Certificate added!");
+  };
+
+  const handleDeleteCert = (id: string) => {
+    const updated = certificates.filter((c) => c.id !== id);
+    setCertificatesState(updated);
+    setContactCertificates(updated);
+    toast.success("Certificate removed.");
+  };
+
+  const sectionClass = "rounded-2xl p-5 mb-6 space-y-4";
+  const sectionStyle = { background: "#F7F9FC", border: "1px solid #E6ECF2" };
+  const darkSectionStyle = {
+    background: "linear-gradient(135deg, #061A2A, #0B1F2E)",
+    border: "1px solid rgba(8,145,178,0.3)",
+  };
+
+  return (
+    <div>
+      <div className="mb-6">
+        <h3 className="font-bold text-lg" style={{ color: "#0B1F2E" }}>
+          📞 Contact Page Settings
+        </h3>
+        <p className="text-sm" style={{ color: "#8BA5BB" }}>
+          Manage all content shown on the Contact Us page
+        </p>
+      </div>
+
+      {/* Admin Photo */}
+      <div className={sectionClass} style={darkSectionStyle}>
+        <div className="flex items-center gap-3 mb-2">
+          <div
+            className="w-8 h-8 rounded-lg flex items-center justify-center"
+            style={{ background: "rgba(212,175,55,0.15)" }}
+          >
+            <User size={15} style={{ color: "#D4AF37" }} />
+          </div>
+          <div>
+            <h4 className="font-bold text-sm text-white">
+              Admin / Owner Photo
+            </h4>
+            <p className="text-xs" style={{ color: "#8BA5BB" }}>
+              URL of the photo shown in hero section (right side)
+            </p>
+          </div>
+        </div>
+        {adminPhoto && (
+          <div className="flex justify-center mb-3">
+            <img
+              src={adminPhoto}
+              alt="Admin preview"
+              className="w-24 h-28 object-cover rounded-xl"
+              style={{ border: "2px solid rgba(212,175,55,0.4)" }}
+            />
+          </div>
+        )}
+        <div className="flex gap-2">
+          <Input
+            data-ocid="admin.contact.photo.input"
+            value={adminPhoto}
+            onChange={(e) => setAdminPhotoState(e.target.value)}
+            placeholder="https://example.com/photo.jpg"
+            style={{
+              background: "rgba(255,255,255,0.07)",
+              borderColor: "rgba(212,175,55,0.3)",
+              color: "#fff",
+            }}
+          />
+          <Button
+            data-ocid="admin.contact.photo.save.button"
+            onClick={handleSaveAdminPhoto}
+            style={{ background: "#D4AF37", color: "#0B1F2E", flexShrink: 0 }}
+          >
+            <Save size={14} className="mr-1" /> Save
+          </Button>
+        </div>
+      </div>
+
+      {/* Hero Paragraph */}
+      <div className={sectionClass} style={sectionStyle}>
+        <h4 className="font-bold text-sm" style={{ color: "#0B1F2E" }}>
+          Hero Section Paragraph
+        </h4>
+        <p className="text-xs" style={{ color: "#8BA5BB" }}>
+          Shown below "Manash PC World" title in hero section
+        </p>
+        <Textarea
+          data-ocid="admin.contact.hero_para.textarea"
+          value={heroParagraph}
+          onChange={(e) => setHeroParagraphState(e.target.value)}
+          rows={3}
+          placeholder="Welcome to Manash PC World..."
+        />
+        <div className="flex justify-end">
+          <Button
+            data-ocid="admin.contact.hero_para.save.button"
+            onClick={handleSaveHeroParagraph}
+            style={{ background: "#1FB6B2", color: "#fff" }}
+          >
+            <Save size={14} className="mr-1" /> Save Hero Paragraph
+          </Button>
+        </div>
+      </div>
+
+      {/* About Paragraph */}
+      <div className={sectionClass} style={sectionStyle}>
+        <h4 className="font-bold text-sm" style={{ color: "#0B1F2E" }}>
+          About Section Paragraph
+        </h4>
+        <p className="text-xs" style={{ color: "#8BA5BB" }}>
+          Shown in the "NextGen IT Hub Formally Manash PC World" section
+        </p>
+        <Textarea
+          data-ocid="admin.contact.about_para.textarea"
+          value={aboutParagraph}
+          onChange={(e) => setAboutParagraphState(e.target.value)}
+          rows={5}
+          placeholder="Manash PC World, located in Nalbari, Assam..."
+        />
+        <div className="flex justify-end">
+          <Button
+            data-ocid="admin.contact.about_para.save.button"
+            onClick={handleSaveAboutParagraph}
+            style={{ background: "#6366F1", color: "#fff" }}
+          >
+            <Save size={14} className="mr-1" /> Save About Paragraph
+          </Button>
+        </div>
+      </div>
+
+      {/* Certificates / Achievements */}
+      <div
+        className={sectionClass}
+        style={{ background: "#FFFDF4", border: "1px solid #E8D98A" }}
+      >
+        <div className="flex items-center justify-between">
+          <div>
+            <h4 className="font-bold text-sm" style={{ color: "#0B1F2E" }}>
+              🏆 Achievement Certificates
+            </h4>
+            <p className="text-xs" style={{ color: "#8BA5BB" }}>
+              Certificate cards shown in achievements section (add via URL)
+            </p>
+          </div>
+        </div>
+        {/* Add new cert */}
+        <div
+          className="rounded-xl p-4"
+          style={{ background: "#FFF8E1", border: "1px dashed #D4AF37" }}
+        >
+          <p className="text-xs font-bold mb-2" style={{ color: "#8B6914" }}>
+            Add New Certificate
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-2">
+            <div>
+              <Label htmlFor="cert-url" className="text-xs">
+                Certificate Image URL *
+              </Label>
+              <Input
+                id="cert-url"
+                data-ocid="admin.contact.cert.url.input"
+                value={newCertUrl}
+                onChange={(e) => setNewCertUrl(e.target.value)}
+                placeholder="https://example.com/cert.jpg"
+                className="mt-1 text-sm"
+              />
+            </div>
+            <div>
+              <Label htmlFor="cert-title" className="text-xs">
+                Title / Name
+              </Label>
+              <Input
+                id="cert-title"
+                data-ocid="admin.contact.cert.title.input"
+                value={newCertTitle}
+                onChange={(e) => setNewCertTitle(e.target.value)}
+                placeholder="e.g. CSC VLE Certificate"
+                className="mt-1 text-sm"
+              />
+            </div>
+          </div>
+          <Button
+            data-ocid="admin.contact.cert.add.button"
+            size="sm"
+            onClick={handleAddCert}
+            style={{ background: "#D4AF37", color: "#0B1F2E" }}
+          >
+            <Plus size={13} className="mr-1" /> Add Certificate
+          </Button>
+        </div>
+        {/* List */}
+        {certificates.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
+            {certificates.map((cert) => (
+              <div
+                key={cert.id}
+                className="flex items-center gap-3 p-3 rounded-xl"
+                style={{ background: "#fff", border: "1px solid #E8D98A" }}
+              >
+                {cert.url && (
+                  <img
+                    src={cert.url}
+                    alt={cert.title}
+                    className="w-14 h-12 object-cover rounded-lg flex-shrink-0"
+                  />
+                )}
+                <div className="flex-1 min-w-0">
+                  <p
+                    className="font-medium text-xs truncate"
+                    style={{ color: "#0B1F2E" }}
+                  >
+                    {cert.title}
+                  </p>
+                  <p className="text-xs truncate" style={{ color: "#8BA5BB" }}>
+                    {cert.url}
+                  </p>
+                </div>
+                <Button
+                  data-ocid={`admin.contact.cert.delete.button.${cert.id}`}
+                  size="sm"
+                  variant="destructive"
+                  className="h-7 w-7 p-0 flex-shrink-0"
+                  onClick={() => handleDeleteCert(cert.id)}
+                  aria-label="Delete certificate"
+                >
+                  <Trash2 size={11} />
+                </Button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-center py-4" style={{ color: "#8BA5BB" }}>
+            No certificates added yet. Add one above.
+          </p>
+        )}
+      </div>
+
+      {/* Google Maps Embed */}
+      <div className={sectionClass} style={sectionStyle}>
+        <h4 className="font-bold text-sm" style={{ color: "#0B1F2E" }}>
+          🗺️ Google Maps Embed Code
+        </h4>
+        <p className="text-xs" style={{ color: "#8BA5BB" }}>
+          Paste the full Google Maps embed iframe code. Get it from Google Maps
+          → Share → Embed a map.
+        </p>
+        <Textarea
+          data-ocid="admin.contact.maps.textarea"
+          value={mapsEmbed}
+          onChange={(e) => setMapsEmbedState(e.target.value)}
+          rows={4}
+          placeholder='<iframe src="https://www.google.com/maps/embed?..." ...></iframe>'
+          className="font-mono text-xs"
+        />
+        <div className="flex justify-end">
+          <Button
+            data-ocid="admin.contact.maps.save.button"
+            onClick={handleSaveMapsEmbed}
+            style={{ background: "#388E3C", color: "#fff" }}
+          >
+            <Save size={14} className="mr-1" /> Save Maps Embed
+          </Button>
+        </div>
+      </div>
+
+      {/* Social Links */}
+      <div className={sectionClass} style={darkSectionStyle}>
+        <div className="flex items-center gap-2 mb-2">
+          <Globe size={16} style={{ color: "#1FB6B2" }} />
+          <h4 className="font-bold text-sm text-white">Social Media Links</h4>
+        </div>
+        <p className="text-xs mb-4" style={{ color: "#8BA5BB" }}>
+          Links shown as buttons on the Contact page
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {[
+            {
+              key: "whatsapp" as const,
+              label: "WhatsApp Link",
+              placeholder: "https://wa.me/91XXXXXXXXXX",
+              icon: "📱",
+            },
+            {
+              key: "youtube" as const,
+              label: "YouTube Channel",
+              placeholder: "https://youtube.com/@channel",
+              icon: "▶️",
+            },
+            {
+              key: "instagram" as const,
+              label: "Instagram Page",
+              placeholder: "https://instagram.com/page",
+              icon: "📸",
+            },
+            {
+              key: "facebook" as const,
+              label: "Facebook Page",
+              placeholder: "https://facebook.com/page",
+              icon: "👍",
+            },
+          ].map(({ key, label, placeholder, icon }) => (
+            <div key={key}>
+              <Label
+                htmlFor={`social-${key}`}
+                className="text-xs mb-1 block"
+                style={{ color: "#C7D2E0" }}
+              >
+                {icon} {label}
+              </Label>
+              <Input
+                id={`social-${key}`}
+                data-ocid={`admin.contact.social.${key}.input`}
+                value={social[key]}
+                onChange={(e) =>
+                  setSocialState((s) => ({ ...s, [key]: e.target.value }))
+                }
+                placeholder={placeholder}
+                style={{
+                  background: "rgba(255,255,255,0.07)",
+                  borderColor: "rgba(31,182,178,0.3)",
+                  color: "#fff",
+                }}
+              />
+            </div>
+          ))}
+        </div>
+        <div className="flex justify-end mt-2">
+          <Button
+            data-ocid="admin.contact.social.save.button"
+            onClick={handleSaveSocial}
+            style={{ background: "#1FB6B2", color: "#fff" }}
+          >
+            <Save size={14} className="mr-1" /> Save Social Links
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---- Contact Submissions Tab ----
+function ContactSubmissionsTab() {
+  const [submissions, setSubmissions] = useState<ContactSubmission[]>(() =>
+    getContactSubmissions(),
+  );
+  const [selected, setSelected] = useState<ContactSubmission | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [filterUnread, setFilterUnread] = useState(false);
+
+  const filtered = filterUnread
+    ? submissions.filter((s) => !s.isRead)
+    : submissions;
+  const unreadCount = submissions.filter((s) => !s.isRead).length;
+
+  const handleMarkRead = (id: string) => {
+    markContactSubmissionRead(id);
+    setSubmissions(getContactSubmissions());
+    if (selected?.id === id)
+      setSelected((s) => (s ? { ...s, isRead: true } : null));
+  };
+
+  const handleDelete = (id: string) => {
+    deleteContactSubmission(id);
+    setSubmissions(getContactSubmissions());
+    setDeleteId(null);
+    if (selected?.id === id) setSelected(null);
+    toast.success("Message deleted.");
+  };
+
+  const openMsg = (sub: ContactSubmission) => {
+    setSelected(sub);
+    if (!sub.isRead) handleMarkRead(sub.id);
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
+        <div>
+          <h3
+            className="font-bold text-lg flex items-center gap-2"
+            style={{ color: "#0B1F2E" }}
+          >
+            <MessageSquare size={18} style={{ color: "#0891B2" }} />
+            Contact Submissions
+            {unreadCount > 0 && (
+              <span
+                className="text-xs px-2 py-0.5 rounded-full font-bold"
+                style={{ background: "#EF4444", color: "#fff" }}
+              >
+                {unreadCount} new
+              </span>
+            )}
+          </h3>
+          <p className="text-sm" style={{ color: "#8BA5BB" }}>
+            Messages sent via the Contact Us page form
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            data-ocid="admin.contact_subs.filter_unread.toggle"
+            onClick={() => setFilterUnread((v) => !v)}
+            className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full font-medium transition-all"
+            style={{
+              background: filterUnread ? "#0891B2" : "#F0F4F8",
+              color: filterUnread ? "#fff" : "#5B6776",
+            }}
+          >
+            {filterUnread ? "Show All" : "Unread Only"}
+          </button>
+          <Button
+            data-ocid="admin.contact_subs.refresh.button"
+            variant="outline"
+            size="sm"
+            onClick={() => setSubmissions(getContactSubmissions())}
+            className="gap-1.5"
+          >
+            <RefreshCw size={13} /> Refresh
+          </Button>
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div
+          data-ocid="admin.contact_subs.empty_state"
+          className="text-center py-16 rounded-xl"
+          style={{ background: "#F7F9FC", border: "1px dashed #E6ECF2" }}
+        >
+          <Mail
+            size={40}
+            className="mx-auto mb-3"
+            style={{ color: "#C7D2E0" }}
+          />
+          <p className="font-medium" style={{ color: "#5B6776" }}>
+            {filterUnread ? "No unread messages" : "No messages yet"}
+          </p>
+          <p className="text-sm mt-1" style={{ color: "#94A3B8" }}>
+            Messages from the Contact page form will appear here
+          </p>
+        </div>
+      ) : (
+        <div
+          className="rounded-xl overflow-hidden border"
+          style={{ borderColor: "#E6ECF2" }}
+        >
+          <Table data-ocid="admin.contact_subs.table">
+            <TableHeader>
+              <TableRow style={{ background: "#F7F9FC" }}>
+                <TableHead className="text-xs">Status</TableHead>
+                <TableHead className="text-xs">Name</TableHead>
+                <TableHead className="text-xs">Email</TableHead>
+                <TableHead className="text-xs">Phone</TableHead>
+                <TableHead className="text-xs">Subject</TableHead>
+                <TableHead className="text-xs">Date</TableHead>
+                <TableHead className="text-xs text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.map((sub, i) => (
+                <TableRow
+                  key={sub.id}
+                  data-ocid={`admin.contact_subs.row.${i + 1}`}
+                  style={{
+                    background: sub.isRead
+                      ? "transparent"
+                      : "rgba(8,145,178,0.04)",
+                  }}
+                >
+                  <TableCell>
+                    <span
+                      className="w-2 h-2 rounded-full inline-block"
+                      style={{ background: sub.isRead ? "#C7D2E0" : "#0891B2" }}
+                    />
+                  </TableCell>
+                  <TableCell
+                    className="font-medium text-sm"
+                    style={{
+                      color: sub.isRead ? "#5B6776" : "#0B1F2E",
+                      fontWeight: sub.isRead ? 400 : 600,
+                    }}
+                  >
+                    {sub.name}
+                  </TableCell>
+                  <TableCell className="text-xs" style={{ color: "#5B6776" }}>
+                    {sub.email}
+                  </TableCell>
+                  <TableCell className="text-xs" style={{ color: "#5B6776" }}>
+                    {sub.phone || "—"}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className="text-xs">
+                      {sub.subject}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-xs" style={{ color: "#8BA5BB" }}>
+                    {new Date(sub.date).toLocaleDateString("en-IN", {
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex gap-1.5 justify-end">
+                      <Button
+                        data-ocid={`admin.contact_subs.view.button.${i + 1}`}
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-2 text-xs gap-1"
+                        onClick={() => openMsg(sub)}
+                      >
+                        <Eye size={11} /> View
+                      </Button>
+                      {!sub.isRead && (
+                        <Button
+                          data-ocid={`admin.contact_subs.read.button.${i + 1}`}
+                          size="sm"
+                          variant="outline"
+                          className="h-7 px-2 text-xs"
+                          onClick={() => handleMarkRead(sub.id)}
+                          style={{ color: "#0891B2", borderColor: "#BAE6FD" }}
+                        >
+                          ✓
+                        </Button>
+                      )}
+                      <Button
+                        data-ocid={`admin.contact_subs.delete.button.${i + 1}`}
+                        size="sm"
+                        variant="destructive"
+                        className="h-7 px-2 text-xs"
+                        onClick={() => setDeleteId(sub.id)}
+                      >
+                        <Trash2 size={11} />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      {/* Message detail dialog */}
+      <Dialog
+        open={!!selected}
+        onOpenChange={(o) => {
+          if (!o) setSelected(null);
+        }}
+      >
+        <DialogContent
+          className="max-w-lg"
+          data-ocid="admin.contact_subs.detail.dialog"
+        >
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <MessageSquare size={18} style={{ color: "#0891B2" }} />
+              Message from {selected?.name}
+            </DialogTitle>
+          </DialogHeader>
+          {selected && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div
+                  className="rounded-xl p-3"
+                  style={{ background: "#F7F9FC", border: "1px solid #E6ECF2" }}
+                >
+                  <p
+                    className="text-xs font-bold uppercase tracking-wider mb-1"
+                    style={{ color: "#8BA5BB" }}
+                  >
+                    Email
+                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <Mail size={13} style={{ color: "#0891B2" }} />
+                    <p className="text-sm" style={{ color: "#0B1F2E" }}>
+                      {selected.email}
+                    </p>
+                  </div>
+                </div>
+                <div
+                  className="rounded-xl p-3"
+                  style={{ background: "#F7F9FC", border: "1px solid #E6ECF2" }}
+                >
+                  <p
+                    className="text-xs font-bold uppercase tracking-wider mb-1"
+                    style={{ color: "#8BA5BB" }}
+                  >
+                    Phone
+                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <Phone size={13} style={{ color: "#10B981" }} />
+                    <p className="text-sm" style={{ color: "#0B1F2E" }}>
+                      {selected.phone || "Not provided"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div
+                className="rounded-xl p-3"
+                style={{ background: "#F7F9FC", border: "1px solid #E6ECF2" }}
+              >
+                <p
+                  className="text-xs font-bold uppercase tracking-wider mb-1"
+                  style={{ color: "#8BA5BB" }}
+                >
+                  Subject
+                </p>
+                <Badge variant="outline" className="text-xs">
+                  {selected.subject}
+                </Badge>
+              </div>
+              <div
+                className="rounded-xl p-4"
+                style={{ background: "#EFF6FF", border: "1px solid #BFDBFE" }}
+              >
+                <p
+                  className="text-xs font-bold uppercase tracking-wider mb-2"
+                  style={{ color: "#2874F0" }}
+                >
+                  Message
+                </p>
+                <p
+                  className="text-sm leading-relaxed"
+                  style={{ color: "#1E40AF" }}
+                >
+                  {selected.message}
+                </p>
+              </div>
+              <p className="text-xs text-right" style={{ color: "#8BA5BB" }}>
+                Received: {new Date(selected.date).toLocaleString("en-IN")}
+              </p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSelected(null)}>
+              Close
+            </Button>
+            {selected && (
+              <Button
+                data-ocid="admin.contact_subs.detail.delete.button"
+                variant="destructive"
+                onClick={() => {
+                  setDeleteId(selected.id);
+                  setSelected(null);
+                }}
+              >
+                <Trash2 size={13} className="mr-1" /> Delete
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete confirm */}
+      <Dialog
+        open={!!deleteId}
+        onOpenChange={(o) => {
+          if (!o) setDeleteId(null);
+        }}
+      >
+        <DialogContent
+          className="max-w-sm"
+          data-ocid="admin.contact_subs.delete.dialog"
+        >
+          <DialogHeader>
+            <DialogTitle>Delete Message?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm" style={{ color: "#5B6776" }}>
+            This will permanently delete this message. Cannot be undone.
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteId(null)}>
+              Cancel
+            </Button>
+            <Button
+              data-ocid="admin.contact_subs.delete.confirm.button"
+              variant="destructive"
+              onClick={() => deleteId && handleDelete(deleteId)}
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
 type TabId =
   | "dashboard"
   | "products"
   | "jobs"
   | "documents"
   | "songs"
+  | "movies"
   | "settings"
   | "footer"
   | "theme"
   | "authcerts"
   | "orders"
   | "appsettings"
-  | "promocodes";
+  | "promocodes"
+  | "contactpage"
+  | "contactmsgs";
 
 const NAV_ITEMS: {
   id: TabId;
@@ -3904,6 +7067,7 @@ const NAV_ITEMS: {
   { id: "jobs", label: "Jobs", icon: Briefcase },
   { id: "documents", label: "Documents", icon: FileText },
   { id: "songs", label: "Songs", icon: Music2 },
+  { id: "movies", label: "Movies", icon: Clapperboard },
   { id: "orders", label: "Orders", icon: ShoppingBag },
   { id: "settings", label: "Site Settings", icon: Settings },
   { id: "footer", label: "Footer Settings", icon: Globe },
@@ -3911,6 +7075,8 @@ const NAV_ITEMS: {
   { id: "authcerts", label: "Auth Certs", icon: Shield },
   { id: "appsettings", label: "App Settings", icon: Key },
   { id: "promocodes", label: "Promo Codes", icon: Tag },
+  { id: "contactpage", label: "Contact Page", icon: Phone },
+  { id: "contactmsgs", label: "Messages", icon: MessageSquare },
 ];
 
 // ---- Main Admin Panel ----
@@ -4120,6 +7286,7 @@ export default function AdminPanel() {
             {activeTab === "jobs" && <JobsTab />}
             {activeTab === "documents" && <DocumentsTab />}
             {activeTab === "songs" && <SongsTab />}
+            {activeTab === "movies" && <MoviesTab />}
             {activeTab === "orders" && <OrdersTab />}
             {activeTab === "settings" && <SiteSettingsTab />}
             {activeTab === "footer" && <FooterSettingsTab />}
@@ -4127,6 +7294,8 @@ export default function AdminPanel() {
             {activeTab === "authcerts" && <AuthCertsTab />}
             {activeTab === "appsettings" && <AppSettingsTab />}
             {activeTab === "promocodes" && <PromoCodesTab />}
+            {activeTab === "contactpage" && <ContactPageTab />}
+            {activeTab === "contactmsgs" && <ContactSubmissionsTab />}
           </div>
         </div>
       </main>

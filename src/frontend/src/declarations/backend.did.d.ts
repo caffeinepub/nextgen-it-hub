@@ -130,10 +130,21 @@ export interface Song {
   'title' : string,
   'duration' : string,
   'album' : string,
+  'lyrics' : [] | [string],
   'year' : bigint,
   'language' : SongLanguage,
   'youtubeId' : string,
   'style' : SongStyle,
+}
+export interface SongComment {
+  'id' : string,
+  'userName' : string,
+  'likeCount' : bigint,
+  'songId' : string,
+  'parentCommentId' : [] | [string],
+  'userId' : string,
+  'createdAt' : bigint,
+  'text' : string,
 }
 export type SongLanguage = { 'mixed' : null } |
   { 'hindi' : null } |
@@ -230,6 +241,11 @@ export interface _SERVICE {
   'addJob' : ActorMethod<[Job], bigint>,
   'addProduct' : ActorMethod<[Product], bigint>,
   'addSong' : ActorMethod<[Song], bigint>,
+  'addSongComment' : ActorMethod<
+    [string, string, string, [] | [string]],
+    { 'ok' : SongComment } |
+      { 'err' : string }
+  >,
   'addToCart' : ActorMethod<[bigint, bigint], undefined>,
   'assignCallerUserRole' : ActorMethod<[Principal, UserRole], undefined>,
   'clearCart' : ActorMethod<[], undefined>,
@@ -239,6 +255,11 @@ export interface _SERVICE {
   'deleteOrder' : ActorMethod<[bigint], undefined>,
   'deleteProduct' : ActorMethod<[bigint], undefined>,
   'deleteSong' : ActorMethod<[bigint], undefined>,
+  'deleteSongComment' : ActorMethod<
+    [string],
+    { 'ok' : null } |
+      { 'err' : string }
+  >,
   'getAllContactSubmissions' : ActorMethod<[], Array<ContactSubmission>>,
   'getAllDocumentCards' : ActorMethod<[], Array<DocumentCard>>,
   'getAllJobs' : ActorMethod<[], Array<Job>>,
@@ -263,9 +284,19 @@ export interface _SERVICE {
   'getProductsByCategory' : ActorMethod<[ProductCategory], Array<Product>>,
   'getSiteSettings' : ActorMethod<[], [] | [SiteSettings]>,
   'getSong' : ActorMethod<[bigint], Song>,
+  'getSongComments' : ActorMethod<[string], Array<SongComment>>,
+  'getSongLikes' : ActorMethod<
+    [string],
+    { 'count' : bigint, 'likedByUser' : boolean }
+  >,
   'getSongsByStyle' : ActorMethod<[SongStyle], Array<Song>>,
   'getUserProfile' : ActorMethod<[Principal], [] | [UserProfile]>,
   'isCallerAdmin' : ActorMethod<[], boolean>,
+  'likeSongComment' : ActorMethod<
+    [string],
+    { 'ok' : bigint } |
+      { 'err' : string }
+  >,
   'loginWithCredentials' : ActorMethod<
     [string, string],
     { 'ok' : UserLoginProfile } |
@@ -283,6 +314,10 @@ export interface _SERVICE {
   'saveCallerUserProfile' : ActorMethod<[UserProfile], undefined>,
   'saveContactSubmission' : ActorMethod<[ContactSubmission], bigint>,
   'saveSiteSettings' : ActorMethod<[SiteSettings], undefined>,
+  'toggleSongLike' : ActorMethod<
+    [string],
+    { 'count' : bigint, 'liked' : boolean }
+  >,
   'updateDocumentCard' : ActorMethod<[DocumentCard], undefined>,
   'updateJob' : ActorMethod<[Job], undefined>,
   'updateOrderStatus' : ActorMethod<[bigint, OrderStatus, string], undefined>,

@@ -818,3 +818,61 @@ export function saveZubeenAchievements(
     /* ignore */
   }
 }
+
+// ---- Zubeen Garg Page Hero & Biography ----
+const ZUBEEN_HERO_TITLE_KEY = "zubeenHeroTitle";
+const ZUBEEN_HERO_SUBTITLE_KEY = "zubeenHeroSubtitle";
+const ZUBEEN_BIOGRAPHY_TEXT_KEY = "zubeenBiographyText";
+
+export function getZubeenHeroTitle(): string {
+  try {
+    return localStorage.getItem(ZUBEEN_HERO_TITLE_KEY) || "Zubeen Garg";
+  } catch {
+    return "Zubeen Garg";
+  }
+}
+
+export function saveZubeenHeroTitle(title: string): void {
+  try {
+    localStorage.setItem(ZUBEEN_HERO_TITLE_KEY, title);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function getZubeenHeroSubtitle(): string {
+  try {
+    return (
+      localStorage.getItem(ZUBEEN_HERO_SUBTITLE_KEY) || "The Voice of Assam"
+    );
+  } catch {
+    return "The Voice of Assam";
+  }
+}
+
+export function saveZubeenHeroSubtitle(subtitle: string): void {
+  try {
+    localStorage.setItem(ZUBEEN_HERO_SUBTITLE_KEY, subtitle);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function getZubeenBiographyText(): string {
+  try {
+    return (
+      localStorage.getItem(ZUBEEN_BIOGRAPHY_TEXT_KEY) ||
+      "Zubeen Garg (born 15 December 1972) is an Indian singer, composer, and actor from Assam. Known as the 'Voice of Assam', he has recorded over 40,000 songs across Assamese, Hindi, Bengali, Bodo, and Nepali languages. His journey from the banks of the Brahmaputra to Bollywood is a testament to his extraordinary talent and dedication. He has won numerous awards including the Filmfare Award East and is a recipient of the prestigious Sangeet Natak Akademi Award. His music transcends language barriers and continues to inspire millions across North-East India and beyond."
+    );
+  } catch {
+    return "";
+  }
+}
+
+export function saveZubeenBiographyText(text: string): void {
+  try {
+    localStorage.setItem(ZUBEEN_BIOGRAPHY_TEXT_KEY, text);
+  } catch {
+    /* ignore */
+  }
+}

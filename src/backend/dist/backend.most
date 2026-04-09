@@ -1,4 +1,4 @@
-// Version: 1.0.0
+// Version: 3.0.0
 type AppSettings__813771059 =
   {
     adsenseCode : Text;
@@ -21,6 +21,7 @@ type ContactSubmission__390548495 =
     subject : Text;
     timestamp : Int
   };
+type Data__159895909<T> = {var count : Nat__490723111; elements : [var ?T]};
 type Data__791452850<K, V> =
   {var count : Nat__490723111; kvs : [var ?(K, V)]};
 type DocumentCard__106774432 =
@@ -39,6 +40,8 @@ type DocumentCategory__674582606 =
 type ExternalBlob__1048972286 = Blob;
 type Int__270357528 = Int__616954475;
 type Int__616954475 = Int;
+type Internal__667636161<T> =
+  {children : [var ?Node__92254746<T>]; data : Data__159895909<T>};
 type Internal__8484328<K, V> =
   {children : [var ?Node__46230540<K, V>]; data : Data__791452850<K, V>};
 type JobSector__54086841 = {#government; #privateSector};
@@ -56,6 +59,7 @@ type Job__275356338 =
     sector : JobSector__54086841;
     title : Text
   };
+type Leaf__520550824<T> = {data : Data__159895909<T>};
 type Leaf__809889148<K, V> = {data : Data__791452850<K, V>};
 type List__415060402<T> = List__790383201<T>;
 type List__790383201<T> =
@@ -72,6 +76,35 @@ type Nat__490723111 = Nat__920180692;
 type Nat__920180692 = Nat;
 type Node__46230540<K, V> =
   {#internal : Internal__8484328<K, V>; #leaf : Leaf__809889148<K, V>};
+type Node__92254746<T> =
+  {#internal : Internal__667636161<T>; #leaf : Leaf__520550824<T>};
+type OldSongLanguage__876437055 =
+  {#assamese; #bengali; #bodo; #hindi; #mixed; #nepali};
+type OldSongStyle__408407354 =
+  {
+    #bihu;
+    #children;
+    #classical;
+    #dance;
+    #devotional;
+    #folk;
+    #modern;
+    #patriotic;
+    #romantic;
+    #sad
+  };
+type OldSong__343367678 =
+  {
+    album : Text;
+    duration : Text;
+    id : Nat;
+    language : OldSongLanguage__876437055;
+    movie : Text;
+    style : OldSongStyle__408407354;
+    title : Text;
+    year : Nat;
+    youtubeId : Text
+  };
 type OrderItem__592186033 =
   {price : Nat; productId : Nat; productTitle : Text; quantity : Nat};
 type OrderStatus__838108808 =
@@ -108,6 +141,9 @@ type Product__853085059 =
     specs : [Text];
     title : Text
   };
+type Set__532252804<T> = Set__710576254<T>;
+type Set__710576254<T> =
+  {var root : Node__92254746<T>; var size : Nat__490723111};
 type SiteSettingsV1__10030661 =
   {
     announcementBanner : Text;
@@ -139,6 +175,17 @@ type SiteSettings__555417481 =
     socialYouTube : Text;
     tagline : Text
   };
+type SongComment__643454662 =
+  {
+    createdAt : Int;
+    id : Text;
+    likeCount : Nat;
+    parentCommentId : ?Text;
+    songId : Text;
+    text : Text;
+    userId : Text;
+    userName : Text
+  };
 type SongLanguage__735483332 =
   {#assamese; #bengali; #bodo; #hindi; #mixed; #nepali};
 type SongStyle__39818130 =
@@ -160,6 +207,7 @@ type Song__893888147 =
     duration : Text;
     id : Nat;
     language : SongLanguage__735483332;
+    lyrics : ?Text;
     movie : Text;
     style : SongStyle__39818130;
     title : Text;
@@ -189,7 +237,7 @@ type UserRegistrationData__184921196 =
   };
 type UserRole__78968553 = {#admin; #guest; #user};
 type UserStatus__402171216 = {#pending; #verified};
-actor {
+actor ({
   stable accessControlState :
     {
       var adminAssigned : Bool;
@@ -218,6 +266,7 @@ actor {
       var root : Node__46230540<Nat, Job__275356338>;
       var size : Nat__490723111
     };
+  stable var nextCommentId : Nat;
   stable var nextContactSubmissionId : Nat;
   stable var nextDocCardId : Nat;
   stable var nextJobId : Nat;
@@ -236,6 +285,87 @@ actor {
     };
   stable var siteSettings : ?SiteSettingsV1__10030661;
   stable var siteSettingsV2 : ?SiteSettings__555417481;
+  stable songComments :
+    {
+      var root : Node__46230540<Text, SongComment__643454662>;
+      var size : Nat__490723111
+    };
+  stable songLikes :
+    {
+      var root : Node__46230540<Text, Set__532252804<Text>>;
+      var size : Nat__490723111
+    };
+  in songs : Map__605269027<Nat, OldSong__343367678>;
+  stable userProfiles :
+    {
+      var root : Node__46230540<Principal, UserProfile__491224006>;
+      var size : Nat__490723111
+    };
+  stable userRegCounter : {var value : Nat};
+  stable userRegistrations :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?UserRegistrationData__184921196]];
+      var elementIndex : Nat__490723111
+    }
+}, {
+  stable accessControlState :
+    {
+      var adminAssigned : Bool;
+      userRoles : Map__605269027<Principal, UserRole__78968553>
+    };
+  stable var appSettings : ?AppSettings__813771059;
+  stable carts :
+    {
+      var root :
+        Node__46230540<Principal, List__415060402<CartItem__113002840>>;
+      var size : Nat__490723111
+    };
+  stable contactSubmissions :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?ContactSubmission__390548495]];
+      var elementIndex : Nat__490723111
+    };
+  stable documentCards :
+    {
+      var root : Node__46230540<Nat, DocumentCard__106774432>;
+      var size : Nat__490723111
+    };
+  stable jobs :
+    {
+      var root : Node__46230540<Nat, Job__275356338>;
+      var size : Nat__490723111
+    };
+  stable var nextCommentId : Nat;
+  stable var nextContactSubmissionId : Nat;
+  stable var nextDocCardId : Nat;
+  stable var nextJobId : Nat;
+  stable var nextOrderId : Nat;
+  stable var nextProductId : Nat;
+  stable var nextSongId : Nat;
+  stable orders :
+    {
+      var root : Node__46230540<Nat, Order__762448211>;
+      var size : Nat__490723111
+    };
+  stable products :
+    {
+      var root : Node__46230540<Nat, Product__853085059>;
+      var size : Nat__490723111
+    };
+  stable var siteSettings : ?SiteSettingsV1__10030661;
+  stable var siteSettingsV2 : ?SiteSettings__555417481;
+  stable songComments :
+    {
+      var root : Node__46230540<Text, SongComment__643454662>;
+      var size : Nat__490723111
+    };
+  stable songLikes :
+    {
+      var root : Node__46230540<Text, Set__532252804<Text>>;
+      var size : Nat__490723111
+    };
   stable songs :
     {
       var root : Node__46230540<Nat, Song__893888147>;
@@ -253,4 +383,4 @@ actor {
       var blocks : [var [var ?UserRegistrationData__184921196]];
       var elementIndex : Nat__490723111
     }
-};
+}) ;

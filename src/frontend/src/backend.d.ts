@@ -14,33 +14,16 @@ export class ExternalBlob {
     static fromBytes(blob: Uint8Array<ArrayBuffer>): ExternalBlob;
     withUploadProgress(onProgress: (percentage: number) => void): ExternalBlob;
 }
-export interface Product {
-    id: bigint;
-    title: string;
-    inStock: boolean;
-    imageBlob?: ExternalBlob;
-    description: string;
-    specs: Array<string>;
-    category: ProductCategory;
-    price: bigint;
-}
 export type Time = bigint;
-export interface UserRegistrationData {
-    status: UserStatus;
-    country: string;
-    userId: string;
+export interface ContactSubmission {
+    id: bigint;
+    subject: string;
     name: string;
-    createdAt: bigint;
-    whatsapp: string;
+    isRead: boolean;
     email: string;
-    district: string;
-    state: string;
-    adminUserId: string;
-    address: string;
-    adminPassword: string;
-    careOf: string;
+    message: string;
+    timestamp: bigint;
     phone: string;
-    pincode: string;
 }
 export interface OrderItem {
     productTitle: string;
@@ -70,6 +53,55 @@ export interface UserRegistrationRequest {
     phone: string;
     pincode: string;
 }
+export interface Job {
+    id: bigint;
+    applicationDeadline: Time;
+    title: string;
+    salary: bigint;
+    applyLink: string;
+    postedDate: Time;
+    description: string;
+    sector: JobSector;
+    eligibility: string;
+    organization: string;
+    location: string;
+}
+export interface UserLoginProfile {
+    status: UserStatus;
+    userId: string;
+    name: string;
+    email: string;
+    phone: string;
+}
+export interface Song {
+    id: bigint;
+    movie: string;
+    title: string;
+    duration: string;
+    album: string;
+    lyrics?: string;
+    year: bigint;
+    language: SongLanguage;
+    youtubeId: string;
+    style: SongStyle;
+}
+export interface UserRegistrationData {
+    status: UserStatus;
+    country: string;
+    userId: string;
+    name: string;
+    createdAt: bigint;
+    whatsapp: string;
+    email: string;
+    district: string;
+    state: string;
+    adminUserId: string;
+    address: string;
+    adminPassword: string;
+    careOf: string;
+    phone: string;
+    pincode: string;
+}
 export interface Order {
     id: bigint;
     customerName: string;
@@ -88,16 +120,6 @@ export interface Order {
     addressStreet: string;
     addressPincode: string;
 }
-export interface ContactSubmission {
-    id: bigint;
-    subject: string;
-    name: string;
-    isRead: boolean;
-    email: string;
-    message: string;
-    timestamp: bigint;
-    phone: string;
-}
 export interface AppSettings {
     razorpayKeyId: string;
     razorpayKeySecret: string;
@@ -106,6 +128,16 @@ export interface AppSettings {
     shipmentApiUrl: string;
     adsenseCode: string;
     adsensePublisherId: string;
+}
+export interface SongComment {
+    id: string;
+    userName: string;
+    likeCount: bigint;
+    songId: string;
+    parentCommentId?: string;
+    userId: string;
+    createdAt: bigint;
+    text: string;
 }
 export interface SiteSettings {
     socialYouTube: string;
@@ -126,40 +158,19 @@ export interface SiteSettings {
     adminParagraph: string;
     adminAchievements: string;
 }
-export interface UserLoginProfile {
-    status: UserStatus;
-    userId: string;
-    name: string;
-    email: string;
-    phone: string;
-}
-export interface Song {
-    id: bigint;
-    movie: string;
-    title: string;
-    duration: string;
-    album: string;
-    year: bigint;
-    language: SongLanguage;
-    youtubeId: string;
-    style: SongStyle;
-}
-export interface Job {
-    id: bigint;
-    applicationDeadline: Time;
-    title: string;
-    salary: bigint;
-    applyLink: string;
-    postedDate: Time;
-    description: string;
-    sector: JobSector;
-    eligibility: string;
-    organization: string;
-    location: string;
-}
 export interface CartItem {
     productId: bigint;
     quantity: bigint;
+}
+export interface Product {
+    id: bigint;
+    title: string;
+    inStock: boolean;
+    imageBlob?: ExternalBlob;
+    description: string;
+    specs: Array<string>;
+    category: ProductCategory;
+    price: bigint;
 }
 export interface UserProfile {
     name: string;
@@ -225,6 +236,13 @@ export interface backendInterface {
     addJob(job: Job): Promise<bigint>;
     addProduct(product: Product): Promise<bigint>;
     addSong(song: Song): Promise<bigint>;
+    addSongComment(songId: string, userName: string, text: string, parentCommentId: string | null): Promise<{
+        __kind__: "ok";
+        ok: SongComment;
+    } | {
+        __kind__: "err";
+        err: string;
+    }>;
     addToCart(productId: bigint, quantity: bigint): Promise<void>;
     assignCallerUserRole(user: Principal, role: UserRole): Promise<void>;
     clearCart(): Promise<void>;
@@ -234,6 +252,13 @@ export interface backendInterface {
     deleteOrder(orderId: bigint): Promise<void>;
     deleteProduct(productId: bigint): Promise<void>;
     deleteSong(songId: bigint): Promise<void>;
+    deleteSongComment(commentId: string): Promise<{
+        __kind__: "ok";
+        ok: null;
+    } | {
+        __kind__: "err";
+        err: string;
+    }>;
     getAllContactSubmissions(): Promise<Array<ContactSubmission>>;
     getAllDocumentCards(): Promise<Array<DocumentCard>>;
     getAllJobs(): Promise<Array<Job>>;
@@ -255,9 +280,21 @@ export interface backendInterface {
     getProductsByCategory(category: ProductCategory): Promise<Array<Product>>;
     getSiteSettings(): Promise<SiteSettings | null>;
     getSong(songId: bigint): Promise<Song>;
+    getSongComments(songId: string): Promise<Array<SongComment>>;
+    getSongLikes(songId: string): Promise<{
+        count: bigint;
+        likedByUser: boolean;
+    }>;
     getSongsByStyle(style: SongStyle): Promise<Array<Song>>;
     getUserProfile(user: Principal): Promise<UserProfile | null>;
     isCallerAdmin(): Promise<boolean>;
+    likeSongComment(commentId: string): Promise<{
+        __kind__: "ok";
+        ok: bigint;
+    } | {
+        __kind__: "err";
+        err: string;
+    }>;
     loginWithCredentials(adminUserId: string, adminPassword: string): Promise<{
         __kind__: "ok";
         ok: UserLoginProfile;
@@ -279,6 +316,10 @@ export interface backendInterface {
     saveCallerUserProfile(profile: UserProfile): Promise<void>;
     saveContactSubmission(sub: ContactSubmission): Promise<bigint>;
     saveSiteSettings(settings: SiteSettings): Promise<void>;
+    toggleSongLike(songId: string): Promise<{
+        count: bigint;
+        liked: boolean;
+    }>;
     updateDocumentCard(docCard: DocumentCard): Promise<void>;
     updateJob(job: Job): Promise<void>;
     updateOrderStatus(orderId: bigint, status: OrderStatus, trackingId: string): Promise<void>;

@@ -89,12 +89,24 @@ type SongLanguage =
    mixed;
    nepali;
  };
+type SongComment = 
+ record {
+   createdAt: int;
+   id: text;
+   likeCount: nat;
+   parentCommentId: opt text;
+   songId: text;
+   "text": text;
+   userId: text;
+   userName: text;
+ };
 type Song = 
  record {
    album: text;
    duration: text;
    id: nat;
    language: SongLanguage;
+   lyrics: opt text;
    movie: text;
    style: SongStyle;
    title: text;
@@ -253,6 +265,11 @@ service : {
   addJob: (job: Job) -> (nat);
   addProduct: (product: Product) -> (nat);
   addSong: (song: Song) -> (nat);
+  addSongComment: (songId: text, userName: text, "text": text,
+   parentCommentId: opt text) -> (variant {
+                                    err: text;
+                                    ok: SongComment;
+                                  });
   addToCart: (productId: nat, quantity: nat) -> ();
   assignCallerUserRole: (user: principal, role: UserRole) -> ();
   clearCart: () -> ();
@@ -262,6 +279,10 @@ service : {
   deleteOrder: (orderId: nat) -> ();
   deleteProduct: (productId: nat) -> ();
   deleteSong: (songId: nat) -> ();
+  deleteSongComment: (commentId: text) -> (variant {
+                                             err: text;
+                                             ok;
+                                           });
   getAllContactSubmissions: () -> (vec ContactSubmission) query;
   getAllDocumentCards: () -> (vec DocumentCard) query;
   getAllJobs: () -> (vec Job) query;
@@ -284,9 +305,19 @@ service : {
   getProductsByCategory: (category: ProductCategory) -> (vec Product) query;
   getSiteSettings: () -> (opt SiteSettings) query;
   getSong: (songId: nat) -> (Song) query;
+  getSongComments: (songId: text) -> (vec SongComment) query;
+  getSongLikes: (songId: text) ->
+   (record {
+      count: nat;
+      likedByUser: bool;
+    }) query;
   getSongsByStyle: (style: SongStyle) -> (vec Song) query;
   getUserProfile: (user: principal) -> (opt UserProfile) query;
   isCallerAdmin: () -> (bool) query;
+  likeSongComment: (commentId: text) -> (variant {
+                                           err: text;
+                                           ok: nat;
+                                         });
   loginWithCredentials: (adminUserId: text, adminPassword: text) ->
    (variant {
       err: text;
@@ -304,6 +335,10 @@ service : {
   saveCallerUserProfile: (profile: UserProfile) -> ();
   saveContactSubmission: (sub: ContactSubmission) -> (nat);
   saveSiteSettings: (settings: SiteSettings) -> ();
+  toggleSongLike: (songId: text) -> (record {
+                                       count: nat;
+                                       liked: bool;
+                                     });
   updateDocumentCard: (docCard: DocumentCard) -> ();
   updateJob: (job: Job) -> ();
   updateOrderStatus: (orderId: nat, status: OrderStatus, trackingId: 

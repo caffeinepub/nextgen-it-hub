@@ -98,10 +98,21 @@ export const Song = IDL.Record({
   'title' : IDL.Text,
   'duration' : IDL.Text,
   'album' : IDL.Text,
+  'lyrics' : IDL.Opt(IDL.Text),
   'year' : IDL.Nat,
   'language' : SongLanguage,
   'youtubeId' : IDL.Text,
   'style' : SongStyle,
+});
+export const SongComment = IDL.Record({
+  'id' : IDL.Text,
+  'userName' : IDL.Text,
+  'likeCount' : IDL.Nat,
+  'songId' : IDL.Text,
+  'parentCommentId' : IDL.Opt(IDL.Text),
+  'userId' : IDL.Text,
+  'createdAt' : IDL.Int,
+  'text' : IDL.Text,
 });
 export const UserRole = IDL.Variant({
   'admin' : IDL.Null,
@@ -259,6 +270,11 @@ export const idlService = IDL.Service({
   'addJob' : IDL.Func([Job], [IDL.Nat], []),
   'addProduct' : IDL.Func([Product], [IDL.Nat], []),
   'addSong' : IDL.Func([Song], [IDL.Nat], []),
+  'addSongComment' : IDL.Func(
+      [IDL.Text, IDL.Text, IDL.Text, IDL.Opt(IDL.Text)],
+      [IDL.Variant({ 'ok' : SongComment, 'err' : IDL.Text })],
+      [],
+    ),
   'addToCart' : IDL.Func([IDL.Nat, IDL.Nat], [], []),
   'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
   'clearCart' : IDL.Func([], [], []),
@@ -268,6 +284,11 @@ export const idlService = IDL.Service({
   'deleteOrder' : IDL.Func([IDL.Nat], [], []),
   'deleteProduct' : IDL.Func([IDL.Nat], [], []),
   'deleteSong' : IDL.Func([IDL.Nat], [], []),
+  'deleteSongComment' : IDL.Func(
+      [IDL.Text],
+      [IDL.Variant({ 'ok' : IDL.Null, 'err' : IDL.Text })],
+      [],
+    ),
   'getAllContactSubmissions' : IDL.Func(
       [],
       [IDL.Vec(ContactSubmission)],
@@ -305,6 +326,12 @@ export const idlService = IDL.Service({
     ),
   'getSiteSettings' : IDL.Func([], [IDL.Opt(SiteSettings)], ['query']),
   'getSong' : IDL.Func([IDL.Nat], [Song], ['query']),
+  'getSongComments' : IDL.Func([IDL.Text], [IDL.Vec(SongComment)], ['query']),
+  'getSongLikes' : IDL.Func(
+      [IDL.Text],
+      [IDL.Record({ 'count' : IDL.Nat, 'likedByUser' : IDL.Bool })],
+      ['query'],
+    ),
   'getSongsByStyle' : IDL.Func([SongStyle], [IDL.Vec(Song)], ['query']),
   'getUserProfile' : IDL.Func(
       [IDL.Principal],
@@ -312,6 +339,11 @@ export const idlService = IDL.Service({
       ['query'],
     ),
   'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
+  'likeSongComment' : IDL.Func(
+      [IDL.Text],
+      [IDL.Variant({ 'ok' : IDL.Nat, 'err' : IDL.Text })],
+      [],
+    ),
   'loginWithCredentials' : IDL.Func(
       [IDL.Text, IDL.Text],
       [IDL.Variant({ 'ok' : UserLoginProfile, 'err' : IDL.Text })],
@@ -329,6 +361,11 @@ export const idlService = IDL.Service({
   'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
   'saveContactSubmission' : IDL.Func([ContactSubmission], [IDL.Nat], []),
   'saveSiteSettings' : IDL.Func([SiteSettings], [], []),
+  'toggleSongLike' : IDL.Func(
+      [IDL.Text],
+      [IDL.Record({ 'count' : IDL.Nat, 'liked' : IDL.Bool })],
+      [],
+    ),
   'updateDocumentCard' : IDL.Func([DocumentCard], [], []),
   'updateJob' : IDL.Func([Job], [], []),
   'updateOrderStatus' : IDL.Func([IDL.Nat, OrderStatus, IDL.Text], [], []),
@@ -434,10 +471,21 @@ export const idlFactory = ({ IDL }) => {
     'title' : IDL.Text,
     'duration' : IDL.Text,
     'album' : IDL.Text,
+    'lyrics' : IDL.Opt(IDL.Text),
     'year' : IDL.Nat,
     'language' : SongLanguage,
     'youtubeId' : IDL.Text,
     'style' : SongStyle,
+  });
+  const SongComment = IDL.Record({
+    'id' : IDL.Text,
+    'userName' : IDL.Text,
+    'likeCount' : IDL.Nat,
+    'songId' : IDL.Text,
+    'parentCommentId' : IDL.Opt(IDL.Text),
+    'userId' : IDL.Text,
+    'createdAt' : IDL.Int,
+    'text' : IDL.Text,
   });
   const UserRole = IDL.Variant({
     'admin' : IDL.Null,
@@ -592,6 +640,11 @@ export const idlFactory = ({ IDL }) => {
     'addJob' : IDL.Func([Job], [IDL.Nat], []),
     'addProduct' : IDL.Func([Product], [IDL.Nat], []),
     'addSong' : IDL.Func([Song], [IDL.Nat], []),
+    'addSongComment' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Opt(IDL.Text)],
+        [IDL.Variant({ 'ok' : SongComment, 'err' : IDL.Text })],
+        [],
+      ),
     'addToCart' : IDL.Func([IDL.Nat, IDL.Nat], [], []),
     'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
     'clearCart' : IDL.Func([], [], []),
@@ -601,6 +654,11 @@ export const idlFactory = ({ IDL }) => {
     'deleteOrder' : IDL.Func([IDL.Nat], [], []),
     'deleteProduct' : IDL.Func([IDL.Nat], [], []),
     'deleteSong' : IDL.Func([IDL.Nat], [], []),
+    'deleteSongComment' : IDL.Func(
+        [IDL.Text],
+        [IDL.Variant({ 'ok' : IDL.Null, 'err' : IDL.Text })],
+        [],
+      ),
     'getAllContactSubmissions' : IDL.Func(
         [],
         [IDL.Vec(ContactSubmission)],
@@ -638,6 +696,12 @@ export const idlFactory = ({ IDL }) => {
       ),
     'getSiteSettings' : IDL.Func([], [IDL.Opt(SiteSettings)], ['query']),
     'getSong' : IDL.Func([IDL.Nat], [Song], ['query']),
+    'getSongComments' : IDL.Func([IDL.Text], [IDL.Vec(SongComment)], ['query']),
+    'getSongLikes' : IDL.Func(
+        [IDL.Text],
+        [IDL.Record({ 'count' : IDL.Nat, 'likedByUser' : IDL.Bool })],
+        ['query'],
+      ),
     'getSongsByStyle' : IDL.Func([SongStyle], [IDL.Vec(Song)], ['query']),
     'getUserProfile' : IDL.Func(
         [IDL.Principal],
@@ -645,6 +709,11 @@ export const idlFactory = ({ IDL }) => {
         ['query'],
       ),
     'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
+    'likeSongComment' : IDL.Func(
+        [IDL.Text],
+        [IDL.Variant({ 'ok' : IDL.Nat, 'err' : IDL.Text })],
+        [],
+      ),
     'loginWithCredentials' : IDL.Func(
         [IDL.Text, IDL.Text],
         [IDL.Variant({ 'ok' : UserLoginProfile, 'err' : IDL.Text })],
@@ -662,6 +731,11 @@ export const idlFactory = ({ IDL }) => {
     'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
     'saveContactSubmission' : IDL.Func([ContactSubmission], [IDL.Nat], []),
     'saveSiteSettings' : IDL.Func([SiteSettings], [], []),
+    'toggleSongLike' : IDL.Func(
+        [IDL.Text],
+        [IDL.Record({ 'count' : IDL.Nat, 'liked' : IDL.Bool })],
+        [],
+      ),
     'updateDocumentCard' : IDL.Func([DocumentCard], [], []),
     'updateJob' : IDL.Func([Job], [], []),
     'updateOrderStatus' : IDL.Func([IDL.Nat, OrderStatus, IDL.Text], [], []),

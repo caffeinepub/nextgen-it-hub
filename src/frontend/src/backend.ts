@@ -89,33 +89,20 @@ export class ExternalBlob {
         return this;
     }
 }
-export interface Product {
-    id: bigint;
-    title: string;
-    inStock: boolean;
-    imageBlob?: ExternalBlob;
-    description: string;
-    specs: Array<string>;
-    category: ProductCategory;
-    price: bigint;
+export interface _CaffeineStorageRefillResult {
+    success?: boolean;
+    topped_up_amount?: bigint;
 }
 export type Time = bigint;
-export interface UserRegistrationData {
-    status: UserStatus;
-    country: string;
-    userId: string;
+export interface ContactSubmission {
+    id: bigint;
+    subject: string;
     name: string;
-    createdAt: bigint;
-    whatsapp: string;
+    isRead: boolean;
     email: string;
-    district: string;
-    state: string;
-    adminUserId: string;
-    address: string;
-    adminPassword: string;
-    careOf: string;
+    message: string;
+    timestamp: bigint;
     phone: string;
-    pincode: string;
 }
 export interface _CaffeineStorageRefillInformation {
     proposed_top_up_amount?: bigint;
@@ -152,6 +139,55 @@ export interface UserRegistrationRequest {
     phone: string;
     pincode: string;
 }
+export interface Job {
+    id: bigint;
+    applicationDeadline: Time;
+    title: string;
+    salary: bigint;
+    applyLink: string;
+    postedDate: Time;
+    description: string;
+    sector: JobSector;
+    eligibility: string;
+    organization: string;
+    location: string;
+}
+export interface UserLoginProfile {
+    status: UserStatus;
+    userId: string;
+    name: string;
+    email: string;
+    phone: string;
+}
+export interface Song {
+    id: bigint;
+    movie: string;
+    title: string;
+    duration: string;
+    album: string;
+    lyrics?: string;
+    year: bigint;
+    language: SongLanguage;
+    youtubeId: string;
+    style: SongStyle;
+}
+export interface UserRegistrationData {
+    status: UserStatus;
+    country: string;
+    userId: string;
+    name: string;
+    createdAt: bigint;
+    whatsapp: string;
+    email: string;
+    district: string;
+    state: string;
+    adminUserId: string;
+    address: string;
+    adminPassword: string;
+    careOf: string;
+    phone: string;
+    pincode: string;
+}
 export interface Order {
     id: bigint;
     customerName: string;
@@ -170,16 +206,6 @@ export interface Order {
     addressStreet: string;
     addressPincode: string;
 }
-export interface ContactSubmission {
-    id: bigint;
-    subject: string;
-    name: string;
-    isRead: boolean;
-    email: string;
-    message: string;
-    timestamp: bigint;
-    phone: string;
-}
 export interface AppSettings {
     razorpayKeyId: string;
     razorpayKeySecret: string;
@@ -188,6 +214,16 @@ export interface AppSettings {
     shipmentApiUrl: string;
     adsenseCode: string;
     adsensePublisherId: string;
+}
+export interface SongComment {
+    id: string;
+    userName: string;
+    likeCount: bigint;
+    songId: string;
+    parentCommentId?: string;
+    userId: string;
+    createdAt: bigint;
+    text: string;
 }
 export interface SiteSettings {
     socialYouTube: string;
@@ -208,49 +244,24 @@ export interface SiteSettings {
     adminParagraph: string;
     adminAchievements: string;
 }
-export interface UserLoginProfile {
-    status: UserStatus;
-    userId: string;
-    name: string;
-    email: string;
-    phone: string;
-}
-export interface Song {
-    id: bigint;
-    movie: string;
-    title: string;
-    duration: string;
-    album: string;
-    year: bigint;
-    language: SongLanguage;
-    youtubeId: string;
-    style: SongStyle;
-}
-export interface Job {
-    id: bigint;
-    applicationDeadline: Time;
-    title: string;
-    salary: bigint;
-    applyLink: string;
-    postedDate: Time;
-    description: string;
-    sector: JobSector;
-    eligibility: string;
-    organization: string;
-    location: string;
-}
 export interface CartItem {
     productId: bigint;
     quantity: bigint;
+}
+export interface Product {
+    id: bigint;
+    title: string;
+    inStock: boolean;
+    imageBlob?: ExternalBlob;
+    description: string;
+    specs: Array<string>;
+    category: ProductCategory;
+    price: bigint;
 }
 export interface UserProfile {
     name: string;
     email: string;
     phone: string;
-}
-export interface _CaffeineStorageRefillResult {
-    success?: boolean;
-    topped_up_amount?: bigint;
 }
 export enum DocumentCategory {
     pan = "pan",
@@ -318,6 +329,13 @@ export interface backendInterface {
     addJob(job: Job): Promise<bigint>;
     addProduct(product: Product): Promise<bigint>;
     addSong(song: Song): Promise<bigint>;
+    addSongComment(songId: string, userName: string, text: string, parentCommentId: string | null): Promise<{
+        __kind__: "ok";
+        ok: SongComment;
+    } | {
+        __kind__: "err";
+        err: string;
+    }>;
     addToCart(productId: bigint, quantity: bigint): Promise<void>;
     assignCallerUserRole(user: Principal, role: UserRole): Promise<void>;
     clearCart(): Promise<void>;
@@ -327,6 +345,13 @@ export interface backendInterface {
     deleteOrder(orderId: bigint): Promise<void>;
     deleteProduct(productId: bigint): Promise<void>;
     deleteSong(songId: bigint): Promise<void>;
+    deleteSongComment(commentId: string): Promise<{
+        __kind__: "ok";
+        ok: null;
+    } | {
+        __kind__: "err";
+        err: string;
+    }>;
     getAllContactSubmissions(): Promise<Array<ContactSubmission>>;
     getAllDocumentCards(): Promise<Array<DocumentCard>>;
     getAllJobs(): Promise<Array<Job>>;
@@ -348,9 +373,21 @@ export interface backendInterface {
     getProductsByCategory(category: ProductCategory): Promise<Array<Product>>;
     getSiteSettings(): Promise<SiteSettings | null>;
     getSong(songId: bigint): Promise<Song>;
+    getSongComments(songId: string): Promise<Array<SongComment>>;
+    getSongLikes(songId: string): Promise<{
+        count: bigint;
+        likedByUser: boolean;
+    }>;
     getSongsByStyle(style: SongStyle): Promise<Array<Song>>;
     getUserProfile(user: Principal): Promise<UserProfile | null>;
     isCallerAdmin(): Promise<boolean>;
+    likeSongComment(commentId: string): Promise<{
+        __kind__: "ok";
+        ok: bigint;
+    } | {
+        __kind__: "err";
+        err: string;
+    }>;
     loginWithCredentials(adminUserId: string, adminPassword: string): Promise<{
         __kind__: "ok";
         ok: UserLoginProfile;
@@ -372,6 +409,10 @@ export interface backendInterface {
     saveCallerUserProfile(profile: UserProfile): Promise<void>;
     saveContactSubmission(sub: ContactSubmission): Promise<bigint>;
     saveSiteSettings(settings: SiteSettings): Promise<void>;
+    toggleSongLike(songId: string): Promise<{
+        count: bigint;
+        liked: boolean;
+    }>;
     updateDocumentCard(docCard: DocumentCard): Promise<void>;
     updateJob(job: Job): Promise<void>;
     updateOrderStatus(orderId: bigint, status: OrderStatus, trackingId: string): Promise<void>;
@@ -385,7 +426,7 @@ export interface backendInterface {
         err: string;
     }>;
 }
-import type { AppSettings as _AppSettings, DocumentCard as _DocumentCard, DocumentCategory as _DocumentCategory, ExternalBlob as _ExternalBlob, Job as _Job, JobSector as _JobSector, Order as _Order, OrderItem as _OrderItem, OrderStatus as _OrderStatus, Product as _Product, ProductCategory as _ProductCategory, SiteSettings as _SiteSettings, Song as _Song, SongLanguage as _SongLanguage, SongStyle as _SongStyle, Time as _Time, UserLoginProfile as _UserLoginProfile, UserProfile as _UserProfile, UserRegistrationData as _UserRegistrationData, UserRole as _UserRole, UserStatus as _UserStatus, _CaffeineStorageRefillInformation as __CaffeineStorageRefillInformation, _CaffeineStorageRefillResult as __CaffeineStorageRefillResult } from "./declarations/backend.did.d.ts";
+import type { AppSettings as _AppSettings, DocumentCard as _DocumentCard, DocumentCategory as _DocumentCategory, ExternalBlob as _ExternalBlob, Job as _Job, JobSector as _JobSector, Order as _Order, OrderItem as _OrderItem, OrderStatus as _OrderStatus, Product as _Product, ProductCategory as _ProductCategory, SiteSettings as _SiteSettings, Song as _Song, SongComment as _SongComment, SongLanguage as _SongLanguage, SongStyle as _SongStyle, Time as _Time, UserLoginProfile as _UserLoginProfile, UserProfile as _UserProfile, UserRegistrationData as _UserRegistrationData, UserRole as _UserRole, UserStatus as _UserStatus, _CaffeineStorageRefillInformation as __CaffeineStorageRefillInformation, _CaffeineStorageRefillResult as __CaffeineStorageRefillResult } from "./declarations/backend.did.d.ts";
 export class Backend implements backendInterface {
     constructor(private actor: ActorSubclass<_SERVICE>, private _uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, private _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, private processError?: (error: unknown) => never){}
     async _caffeineStorageBlobIsLive(arg0: Uint8Array): Promise<boolean> {
@@ -542,6 +583,26 @@ export class Backend implements backendInterface {
             return result;
         }
     }
+    async addSongComment(arg0: string, arg1: string, arg2: string, arg3: string | null): Promise<{
+        __kind__: "ok";
+        ok: SongComment;
+    } | {
+        __kind__: "err";
+        err: string;
+    }> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.addSongComment(arg0, arg1, arg2, to_candid_opt_n27(this._uploadFile, this._downloadFile, arg3));
+                return from_candid_variant_n28(this._uploadFile, this._downloadFile, result);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.addSongComment(arg0, arg1, arg2, to_candid_opt_n27(this._uploadFile, this._downloadFile, arg3));
+            return from_candid_variant_n28(this._uploadFile, this._downloadFile, result);
+        }
+    }
     async addToCart(arg0: bigint, arg1: bigint): Promise<void> {
         if (this.processError) {
             try {
@@ -559,14 +620,14 @@ export class Backend implements backendInterface {
     async assignCallerUserRole(arg0: Principal, arg1: UserRole): Promise<void> {
         if (this.processError) {
             try {
-                const result = await this.actor.assignCallerUserRole(arg0, to_candid_UserRole_n27(this._uploadFile, this._downloadFile, arg1));
+                const result = await this.actor.assignCallerUserRole(arg0, to_candid_UserRole_n32(this._uploadFile, this._downloadFile, arg1));
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.assignCallerUserRole(arg0, to_candid_UserRole_n27(this._uploadFile, this._downloadFile, arg1));
+            const result = await this.actor.assignCallerUserRole(arg0, to_candid_UserRole_n32(this._uploadFile, this._downloadFile, arg1));
             return result;
         }
     }
@@ -668,6 +729,26 @@ export class Backend implements backendInterface {
             return result;
         }
     }
+    async deleteSongComment(arg0: string): Promise<{
+        __kind__: "ok";
+        ok: null;
+    } | {
+        __kind__: "err";
+        err: string;
+    }> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.deleteSongComment(arg0);
+                return from_candid_variant_n34(this._uploadFile, this._downloadFile, result);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.deleteSongComment(arg0);
+            return from_candid_variant_n34(this._uploadFile, this._downloadFile, result);
+        }
+    }
     async getAllContactSubmissions(): Promise<Array<ContactSubmission>> {
         if (this.processError) {
             try {
@@ -686,126 +767,126 @@ export class Backend implements backendInterface {
         if (this.processError) {
             try {
                 const result = await this.actor.getAllDocumentCards();
-                return from_candid_vec_n29(this._uploadFile, this._downloadFile, result);
+                return from_candid_vec_n35(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getAllDocumentCards();
-            return from_candid_vec_n29(this._uploadFile, this._downloadFile, result);
+            return from_candid_vec_n35(this._uploadFile, this._downloadFile, result);
         }
     }
     async getAllJobs(): Promise<Array<Job>> {
         if (this.processError) {
             try {
                 const result = await this.actor.getAllJobs();
-                return from_candid_vec_n34(this._uploadFile, this._downloadFile, result);
+                return from_candid_vec_n40(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getAllJobs();
-            return from_candid_vec_n34(this._uploadFile, this._downloadFile, result);
+            return from_candid_vec_n40(this._uploadFile, this._downloadFile, result);
         }
     }
     async getAllOrders(): Promise<Array<Order>> {
         if (this.processError) {
             try {
                 const result = await this.actor.getAllOrders();
-                return from_candid_vec_n39(this._uploadFile, this._downloadFile, result);
+                return from_candid_vec_n45(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getAllOrders();
-            return from_candid_vec_n39(this._uploadFile, this._downloadFile, result);
+            return from_candid_vec_n45(this._uploadFile, this._downloadFile, result);
         }
     }
     async getAllProducts(): Promise<Array<Product>> {
         if (this.processError) {
             try {
                 const result = await this.actor.getAllProducts();
-                return from_candid_vec_n44(this._uploadFile, this._downloadFile, result);
+                return from_candid_vec_n50(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getAllProducts();
-            return from_candid_vec_n44(this._uploadFile, this._downloadFile, result);
+            return from_candid_vec_n50(this._uploadFile, this._downloadFile, result);
         }
     }
     async getAllSongs(): Promise<Array<Song>> {
         if (this.processError) {
             try {
                 const result = await this.actor.getAllSongs();
-                return from_candid_vec_n51(this._uploadFile, this._downloadFile, result);
+                return from_candid_vec_n57(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getAllSongs();
-            return from_candid_vec_n51(this._uploadFile, this._downloadFile, result);
+            return from_candid_vec_n57(this._uploadFile, this._downloadFile, result);
         }
     }
     async getAllUserRegistrations(): Promise<Array<UserRegistrationData>> {
         if (this.processError) {
             try {
                 const result = await this.actor.getAllUserRegistrations();
-                return from_candid_vec_n58(this._uploadFile, this._downloadFile, result);
+                return from_candid_vec_n64(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getAllUserRegistrations();
-            return from_candid_vec_n58(this._uploadFile, this._downloadFile, result);
+            return from_candid_vec_n64(this._uploadFile, this._downloadFile, result);
         }
     }
     async getAppSettings(): Promise<AppSettings | null> {
         if (this.processError) {
             try {
                 const result = await this.actor.getAppSettings();
-                return from_candid_opt_n63(this._uploadFile, this._downloadFile, result);
+                return from_candid_opt_n69(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getAppSettings();
-            return from_candid_opt_n63(this._uploadFile, this._downloadFile, result);
+            return from_candid_opt_n69(this._uploadFile, this._downloadFile, result);
         }
     }
     async getCallerUserProfile(): Promise<UserProfile | null> {
         if (this.processError) {
             try {
                 const result = await this.actor.getCallerUserProfile();
-                return from_candid_opt_n64(this._uploadFile, this._downloadFile, result);
+                return from_candid_opt_n70(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getCallerUserProfile();
-            return from_candid_opt_n64(this._uploadFile, this._downloadFile, result);
+            return from_candid_opt_n70(this._uploadFile, this._downloadFile, result);
         }
     }
     async getCallerUserRole(): Promise<UserRole> {
         if (this.processError) {
             try {
                 const result = await this.actor.getCallerUserRole();
-                return from_candid_UserRole_n65(this._uploadFile, this._downloadFile, result);
+                return from_candid_UserRole_n71(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getCallerUserRole();
-            return from_candid_UserRole_n65(this._uploadFile, this._downloadFile, result);
+            return from_candid_UserRole_n71(this._uploadFile, this._downloadFile, result);
         }
     }
     async getCart(): Promise<Array<CartItem>> {
@@ -826,168 +907,199 @@ export class Backend implements backendInterface {
         if (this.processError) {
             try {
                 const result = await this.actor.getDocumentCard(arg0);
-                return from_candid_DocumentCard_n30(this._uploadFile, this._downloadFile, result);
+                return from_candid_DocumentCard_n36(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getDocumentCard(arg0);
-            return from_candid_DocumentCard_n30(this._uploadFile, this._downloadFile, result);
+            return from_candid_DocumentCard_n36(this._uploadFile, this._downloadFile, result);
         }
     }
     async getDocumentCardsByCategory(arg0: DocumentCategory): Promise<Array<DocumentCard>> {
         if (this.processError) {
             try {
                 const result = await this.actor.getDocumentCardsByCategory(to_candid_DocumentCategory_n10(this._uploadFile, this._downloadFile, arg0));
-                return from_candid_vec_n29(this._uploadFile, this._downloadFile, result);
+                return from_candid_vec_n35(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getDocumentCardsByCategory(to_candid_DocumentCategory_n10(this._uploadFile, this._downloadFile, arg0));
-            return from_candid_vec_n29(this._uploadFile, this._downloadFile, result);
+            return from_candid_vec_n35(this._uploadFile, this._downloadFile, result);
         }
     }
     async getJob(arg0: bigint): Promise<Job> {
         if (this.processError) {
             try {
                 const result = await this.actor.getJob(arg0);
-                return from_candid_Job_n35(this._uploadFile, this._downloadFile, result);
+                return from_candid_Job_n41(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getJob(arg0);
-            return from_candid_Job_n35(this._uploadFile, this._downloadFile, result);
+            return from_candid_Job_n41(this._uploadFile, this._downloadFile, result);
         }
     }
     async getJobsBySector(arg0: JobSector): Promise<Array<Job>> {
         if (this.processError) {
             try {
                 const result = await this.actor.getJobsBySector(to_candid_JobSector_n14(this._uploadFile, this._downloadFile, arg0));
-                return from_candid_vec_n34(this._uploadFile, this._downloadFile, result);
+                return from_candid_vec_n40(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getJobsBySector(to_candid_JobSector_n14(this._uploadFile, this._downloadFile, arg0));
-            return from_candid_vec_n34(this._uploadFile, this._downloadFile, result);
+            return from_candid_vec_n40(this._uploadFile, this._downloadFile, result);
         }
     }
     async getOrder(arg0: bigint): Promise<Order> {
         if (this.processError) {
             try {
                 const result = await this.actor.getOrder(arg0);
-                return from_candid_Order_n40(this._uploadFile, this._downloadFile, result);
+                return from_candid_Order_n46(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getOrder(arg0);
-            return from_candid_Order_n40(this._uploadFile, this._downloadFile, result);
+            return from_candid_Order_n46(this._uploadFile, this._downloadFile, result);
         }
     }
     async getProduct(arg0: bigint): Promise<Product> {
         if (this.processError) {
             try {
                 const result = await this.actor.getProduct(arg0);
-                return from_candid_Product_n45(this._uploadFile, this._downloadFile, result);
+                return from_candid_Product_n51(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getProduct(arg0);
-            return from_candid_Product_n45(this._uploadFile, this._downloadFile, result);
+            return from_candid_Product_n51(this._uploadFile, this._downloadFile, result);
         }
     }
     async getProductByTextId(arg0: string): Promise<Product> {
         if (this.processError) {
             try {
                 const result = await this.actor.getProductByTextId(arg0);
-                return from_candid_Product_n45(this._uploadFile, this._downloadFile, result);
+                return from_candid_Product_n51(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getProductByTextId(arg0);
-            return from_candid_Product_n45(this._uploadFile, this._downloadFile, result);
+            return from_candid_Product_n51(this._uploadFile, this._downloadFile, result);
         }
     }
     async getProductsByCategory(arg0: ProductCategory): Promise<Array<Product>> {
         if (this.processError) {
             try {
                 const result = await this.actor.getProductsByCategory(to_candid_ProductCategory_n19(this._uploadFile, this._downloadFile, arg0));
-                return from_candid_vec_n44(this._uploadFile, this._downloadFile, result);
+                return from_candid_vec_n50(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getProductsByCategory(to_candid_ProductCategory_n19(this._uploadFile, this._downloadFile, arg0));
-            return from_candid_vec_n44(this._uploadFile, this._downloadFile, result);
+            return from_candid_vec_n50(this._uploadFile, this._downloadFile, result);
         }
     }
     async getSiteSettings(): Promise<SiteSettings | null> {
         if (this.processError) {
             try {
                 const result = await this.actor.getSiteSettings();
-                return from_candid_opt_n67(this._uploadFile, this._downloadFile, result);
+                return from_candid_opt_n73(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getSiteSettings();
-            return from_candid_opt_n67(this._uploadFile, this._downloadFile, result);
+            return from_candid_opt_n73(this._uploadFile, this._downloadFile, result);
         }
     }
     async getSong(arg0: bigint): Promise<Song> {
         if (this.processError) {
             try {
                 const result = await this.actor.getSong(arg0);
-                return from_candid_Song_n52(this._uploadFile, this._downloadFile, result);
+                return from_candid_Song_n58(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getSong(arg0);
-            return from_candid_Song_n52(this._uploadFile, this._downloadFile, result);
+            return from_candid_Song_n58(this._uploadFile, this._downloadFile, result);
+        }
+    }
+    async getSongComments(arg0: string): Promise<Array<SongComment>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getSongComments(arg0);
+                return from_candid_vec_n74(this._uploadFile, this._downloadFile, result);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getSongComments(arg0);
+            return from_candid_vec_n74(this._uploadFile, this._downloadFile, result);
+        }
+    }
+    async getSongLikes(arg0: string): Promise<{
+        count: bigint;
+        likedByUser: boolean;
+    }> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getSongLikes(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getSongLikes(arg0);
+            return result;
         }
     }
     async getSongsByStyle(arg0: SongStyle): Promise<Array<Song>> {
         if (this.processError) {
             try {
                 const result = await this.actor.getSongsByStyle(to_candid_SongStyle_n25(this._uploadFile, this._downloadFile, arg0));
-                return from_candid_vec_n51(this._uploadFile, this._downloadFile, result);
+                return from_candid_vec_n57(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getSongsByStyle(to_candid_SongStyle_n25(this._uploadFile, this._downloadFile, arg0));
-            return from_candid_vec_n51(this._uploadFile, this._downloadFile, result);
+            return from_candid_vec_n57(this._uploadFile, this._downloadFile, result);
         }
     }
     async getUserProfile(arg0: Principal): Promise<UserProfile | null> {
         if (this.processError) {
             try {
                 const result = await this.actor.getUserProfile(arg0);
-                return from_candid_opt_n64(this._uploadFile, this._downloadFile, result);
+                return from_candid_opt_n70(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getUserProfile(arg0);
-            return from_candid_opt_n64(this._uploadFile, this._downloadFile, result);
+            return from_candid_opt_n70(this._uploadFile, this._downloadFile, result);
         }
     }
     async isCallerAdmin(): Promise<boolean> {
@@ -1004,6 +1116,26 @@ export class Backend implements backendInterface {
             return result;
         }
     }
+    async likeSongComment(arg0: string): Promise<{
+        __kind__: "ok";
+        ok: bigint;
+    } | {
+        __kind__: "err";
+        err: string;
+    }> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.likeSongComment(arg0);
+                return from_candid_variant_n75(this._uploadFile, this._downloadFile, result);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.likeSongComment(arg0);
+            return from_candid_variant_n75(this._uploadFile, this._downloadFile, result);
+        }
+    }
     async loginWithCredentials(arg0: string, arg1: string): Promise<{
         __kind__: "ok";
         ok: UserLoginProfile;
@@ -1014,14 +1146,14 @@ export class Backend implements backendInterface {
         if (this.processError) {
             try {
                 const result = await this.actor.loginWithCredentials(arg0, arg1);
-                return from_candid_variant_n68(this._uploadFile, this._downloadFile, result);
+                return from_candid_variant_n76(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.loginWithCredentials(arg0, arg1);
-            return from_candid_variant_n68(this._uploadFile, this._downloadFile, result);
+            return from_candid_variant_n76(this._uploadFile, this._downloadFile, result);
         }
     }
     async markContactSubmissionRead(arg0: bigint): Promise<void> {
@@ -1041,14 +1173,14 @@ export class Backend implements backendInterface {
     async placeOrder(arg0: Order): Promise<bigint> {
         if (this.processError) {
             try {
-                const result = await this.actor.placeOrder(to_candid_Order_n71(this._uploadFile, this._downloadFile, arg0));
+                const result = await this.actor.placeOrder(to_candid_Order_n79(this._uploadFile, this._downloadFile, arg0));
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.placeOrder(to_candid_Order_n71(this._uploadFile, this._downloadFile, arg0));
+            const result = await this.actor.placeOrder(to_candid_Order_n79(this._uploadFile, this._downloadFile, arg0));
             return result;
         }
     }
@@ -1062,14 +1194,14 @@ export class Backend implements backendInterface {
         if (this.processError) {
             try {
                 const result = await this.actor.registerUserPublic(arg0);
-                return from_candid_variant_n75(this._uploadFile, this._downloadFile, result);
+                return from_candid_variant_n83(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.registerUserPublic(arg0);
-            return from_candid_variant_n75(this._uploadFile, this._downloadFile, result);
+            return from_candid_variant_n83(this._uploadFile, this._downloadFile, result);
         }
     }
     async removeFromCart(arg0: bigint): Promise<void> {
@@ -1142,6 +1274,23 @@ export class Backend implements backendInterface {
             return result;
         }
     }
+    async toggleSongLike(arg0: string): Promise<{
+        count: bigint;
+        liked: boolean;
+    }> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.toggleSongLike(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.toggleSongLike(arg0);
+            return result;
+        }
+    }
     async updateDocumentCard(arg0: DocumentCard): Promise<void> {
         if (this.processError) {
             try {
@@ -1173,14 +1322,14 @@ export class Backend implements backendInterface {
     async updateOrderStatus(arg0: bigint, arg1: OrderStatus, arg2: string): Promise<void> {
         if (this.processError) {
             try {
-                const result = await this.actor.updateOrderStatus(arg0, to_candid_OrderStatus_n73(this._uploadFile, this._downloadFile, arg1), arg2);
+                const result = await this.actor.updateOrderStatus(arg0, to_candid_OrderStatus_n81(this._uploadFile, this._downloadFile, arg1), arg2);
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.updateOrderStatus(arg0, to_candid_OrderStatus_n73(this._uploadFile, this._downloadFile, arg1), arg2);
+            const result = await this.actor.updateOrderStatus(arg0, to_candid_OrderStatus_n81(this._uploadFile, this._downloadFile, arg1), arg2);
             return result;
         }
     }
@@ -1222,87 +1371,123 @@ export class Backend implements backendInterface {
         if (this.processError) {
             try {
                 const result = await this.actor.verifyAndSetCredentials(arg0, arg1, arg2);
-                return from_candid_variant_n75(this._uploadFile, this._downloadFile, result);
+                return from_candid_variant_n83(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.verifyAndSetCredentials(arg0, arg1, arg2);
-            return from_candid_variant_n75(this._uploadFile, this._downloadFile, result);
+            return from_candid_variant_n83(this._uploadFile, this._downloadFile, result);
         }
     }
 }
-function from_candid_DocumentCard_n30(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _DocumentCard): DocumentCard {
-    return from_candid_record_n31(_uploadFile, _downloadFile, value);
+function from_candid_DocumentCard_n36(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _DocumentCard): DocumentCard {
+    return from_candid_record_n37(_uploadFile, _downloadFile, value);
 }
-function from_candid_DocumentCategory_n32(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _DocumentCategory): DocumentCategory {
-    return from_candid_variant_n33(_uploadFile, _downloadFile, value);
+function from_candid_DocumentCategory_n38(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _DocumentCategory): DocumentCategory {
+    return from_candid_variant_n39(_uploadFile, _downloadFile, value);
 }
-async function from_candid_ExternalBlob_n48(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _ExternalBlob): Promise<ExternalBlob> {
+async function from_candid_ExternalBlob_n54(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _ExternalBlob): Promise<ExternalBlob> {
     return await _downloadFile(value);
 }
-function from_candid_JobSector_n37(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _JobSector): JobSector {
-    return from_candid_variant_n38(_uploadFile, _downloadFile, value);
+function from_candid_JobSector_n43(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _JobSector): JobSector {
+    return from_candid_variant_n44(_uploadFile, _downloadFile, value);
 }
-function from_candid_Job_n35(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _Job): Job {
-    return from_candid_record_n36(_uploadFile, _downloadFile, value);
+function from_candid_Job_n41(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _Job): Job {
+    return from_candid_record_n42(_uploadFile, _downloadFile, value);
 }
-function from_candid_OrderStatus_n42(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _OrderStatus): OrderStatus {
-    return from_candid_variant_n43(_uploadFile, _downloadFile, value);
+function from_candid_OrderStatus_n48(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _OrderStatus): OrderStatus {
+    return from_candid_variant_n49(_uploadFile, _downloadFile, value);
 }
-function from_candid_Order_n40(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _Order): Order {
-    return from_candid_record_n41(_uploadFile, _downloadFile, value);
+function from_candid_Order_n46(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _Order): Order {
+    return from_candid_record_n47(_uploadFile, _downloadFile, value);
 }
-function from_candid_ProductCategory_n49(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _ProductCategory): ProductCategory {
-    return from_candid_variant_n50(_uploadFile, _downloadFile, value);
+function from_candid_ProductCategory_n55(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _ProductCategory): ProductCategory {
+    return from_candid_variant_n56(_uploadFile, _downloadFile, value);
 }
-async function from_candid_Product_n45(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _Product): Promise<Product> {
-    return await from_candid_record_n46(_uploadFile, _downloadFile, value);
+async function from_candid_Product_n51(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _Product): Promise<Product> {
+    return await from_candid_record_n52(_uploadFile, _downloadFile, value);
 }
-function from_candid_SongLanguage_n54(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _SongLanguage): SongLanguage {
-    return from_candid_variant_n55(_uploadFile, _downloadFile, value);
+function from_candid_SongComment_n29(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _SongComment): SongComment {
+    return from_candid_record_n30(_uploadFile, _downloadFile, value);
 }
-function from_candid_SongStyle_n56(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _SongStyle): SongStyle {
-    return from_candid_variant_n57(_uploadFile, _downloadFile, value);
+function from_candid_SongLanguage_n60(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _SongLanguage): SongLanguage {
+    return from_candid_variant_n61(_uploadFile, _downloadFile, value);
 }
-function from_candid_Song_n52(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _Song): Song {
-    return from_candid_record_n53(_uploadFile, _downloadFile, value);
+function from_candid_SongStyle_n62(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _SongStyle): SongStyle {
+    return from_candid_variant_n63(_uploadFile, _downloadFile, value);
 }
-function from_candid_UserLoginProfile_n69(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _UserLoginProfile): UserLoginProfile {
-    return from_candid_record_n70(_uploadFile, _downloadFile, value);
+function from_candid_Song_n58(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _Song): Song {
+    return from_candid_record_n59(_uploadFile, _downloadFile, value);
 }
-function from_candid_UserRegistrationData_n59(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _UserRegistrationData): UserRegistrationData {
-    return from_candid_record_n60(_uploadFile, _downloadFile, value);
+function from_candid_UserLoginProfile_n77(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _UserLoginProfile): UserLoginProfile {
+    return from_candid_record_n78(_uploadFile, _downloadFile, value);
 }
-function from_candid_UserRole_n65(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _UserRole): UserRole {
-    return from_candid_variant_n66(_uploadFile, _downloadFile, value);
+function from_candid_UserRegistrationData_n65(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _UserRegistrationData): UserRegistrationData {
+    return from_candid_record_n66(_uploadFile, _downloadFile, value);
 }
-function from_candid_UserStatus_n61(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _UserStatus): UserStatus {
-    return from_candid_variant_n62(_uploadFile, _downloadFile, value);
+function from_candid_UserRole_n71(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _UserRole): UserRole {
+    return from_candid_variant_n72(_uploadFile, _downloadFile, value);
+}
+function from_candid_UserStatus_n67(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _UserStatus): UserStatus {
+    return from_candid_variant_n68(_uploadFile, _downloadFile, value);
 }
 function from_candid__CaffeineStorageRefillResult_n4(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: __CaffeineStorageRefillResult): _CaffeineStorageRefillResult {
     return from_candid_record_n5(_uploadFile, _downloadFile, value);
 }
-async function from_candid_opt_n47(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_ExternalBlob]): Promise<ExternalBlob | null> {
-    return value.length === 0 ? null : await from_candid_ExternalBlob_n48(_uploadFile, _downloadFile, value[0]);
+function from_candid_opt_n31(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [string]): string | null {
+    return value.length === 0 ? null : value[0];
+}
+async function from_candid_opt_n53(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_ExternalBlob]): Promise<ExternalBlob | null> {
+    return value.length === 0 ? null : await from_candid_ExternalBlob_n54(_uploadFile, _downloadFile, value[0]);
 }
 function from_candid_opt_n6(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [boolean]): boolean | null {
     return value.length === 0 ? null : value[0];
 }
-function from_candid_opt_n63(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_AppSettings]): AppSettings | null {
-    return value.length === 0 ? null : value[0];
-}
-function from_candid_opt_n64(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_UserProfile]): UserProfile | null {
-    return value.length === 0 ? null : value[0];
-}
-function from_candid_opt_n67(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_SiteSettings]): SiteSettings | null {
+function from_candid_opt_n69(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_AppSettings]): AppSettings | null {
     return value.length === 0 ? null : value[0];
 }
 function from_candid_opt_n7(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [bigint]): bigint | null {
     return value.length === 0 ? null : value[0];
 }
-function from_candid_record_n31(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_opt_n70(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_UserProfile]): UserProfile | null {
+    return value.length === 0 ? null : value[0];
+}
+function from_candid_opt_n73(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_SiteSettings]): SiteSettings | null {
+    return value.length === 0 ? null : value[0];
+}
+function from_candid_record_n30(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+    id: string;
+    userName: string;
+    likeCount: bigint;
+    songId: string;
+    parentCommentId: [] | [string];
+    userId: string;
+    createdAt: bigint;
+    text: string;
+}): {
+    id: string;
+    userName: string;
+    likeCount: bigint;
+    songId: string;
+    parentCommentId?: string;
+    userId: string;
+    createdAt: bigint;
+    text: string;
+} {
+    return {
+        id: value.id,
+        userName: value.userName,
+        likeCount: value.likeCount,
+        songId: value.songId,
+        parentCommentId: record_opt_to_undefined(from_candid_opt_n31(_uploadFile, _downloadFile, value.parentCommentId)),
+        userId: value.userId,
+        createdAt: value.createdAt,
+        text: value.text
+    };
+}
+function from_candid_record_n37(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     id: bigint;
     title: string;
     officialLink: string;
@@ -1328,11 +1513,11 @@ function from_candid_record_n31(_uploadFile: (file: ExternalBlob) => Promise<Uin
         description: value.description,
         processingTime: value.processingTime,
         steps: value.steps,
-        category: from_candid_DocumentCategory_n32(_uploadFile, _downloadFile, value.category),
+        category: from_candid_DocumentCategory_n38(_uploadFile, _downloadFile, value.category),
         requirements: value.requirements
     };
 }
-function from_candid_record_n36(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_record_n42(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     id: bigint;
     applicationDeadline: _Time;
     title: string;
@@ -1365,13 +1550,13 @@ function from_candid_record_n36(_uploadFile: (file: ExternalBlob) => Promise<Uin
         applyLink: value.applyLink,
         postedDate: value.postedDate,
         description: value.description,
-        sector: from_candid_JobSector_n37(_uploadFile, _downloadFile, value.sector),
+        sector: from_candid_JobSector_n43(_uploadFile, _downloadFile, value.sector),
         eligibility: value.eligibility,
         organization: value.organization,
         location: value.location
     };
 }
-function from_candid_record_n41(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_record_n47(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     id: bigint;
     customerName: string;
     status: _OrderStatus;
@@ -1409,7 +1594,7 @@ function from_candid_record_n41(_uploadFile: (file: ExternalBlob) => Promise<Uin
     return {
         id: value.id,
         customerName: value.customerName,
-        status: from_candid_OrderStatus_n42(_uploadFile, _downloadFile, value.status),
+        status: from_candid_OrderStatus_n48(_uploadFile, _downloadFile, value.status),
         paymentStatus: value.paymentStatus,
         paymentMethod: value.paymentMethod,
         customerPhone: value.customerPhone,
@@ -1425,7 +1610,19 @@ function from_candid_record_n41(_uploadFile: (file: ExternalBlob) => Promise<Uin
         addressPincode: value.addressPincode
     };
 }
-async function from_candid_record_n46(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_record_n5(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+    success: [] | [boolean];
+    topped_up_amount: [] | [bigint];
+}): {
+    success?: boolean;
+    topped_up_amount?: bigint;
+} {
+    return {
+        success: record_opt_to_undefined(from_candid_opt_n6(_uploadFile, _downloadFile, value.success)),
+        topped_up_amount: record_opt_to_undefined(from_candid_opt_n7(_uploadFile, _downloadFile, value.topped_up_amount))
+    };
+}
+async function from_candid_record_n52(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     id: bigint;
     title: string;
     inStock: boolean;
@@ -1448,31 +1645,20 @@ async function from_candid_record_n46(_uploadFile: (file: ExternalBlob) => Promi
         id: value.id,
         title: value.title,
         inStock: value.inStock,
-        imageBlob: record_opt_to_undefined(await from_candid_opt_n47(_uploadFile, _downloadFile, value.imageBlob)),
+        imageBlob: record_opt_to_undefined(await from_candid_opt_n53(_uploadFile, _downloadFile, value.imageBlob)),
         description: value.description,
         specs: value.specs,
-        category: from_candid_ProductCategory_n49(_uploadFile, _downloadFile, value.category),
+        category: from_candid_ProductCategory_n55(_uploadFile, _downloadFile, value.category),
         price: value.price
     };
 }
-function from_candid_record_n5(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
-    success: [] | [boolean];
-    topped_up_amount: [] | [bigint];
-}): {
-    success?: boolean;
-    topped_up_amount?: bigint;
-} {
-    return {
-        success: record_opt_to_undefined(from_candid_opt_n6(_uploadFile, _downloadFile, value.success)),
-        topped_up_amount: record_opt_to_undefined(from_candid_opt_n7(_uploadFile, _downloadFile, value.topped_up_amount))
-    };
-}
-function from_candid_record_n53(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_record_n59(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     id: bigint;
     movie: string;
     title: string;
     duration: string;
     album: string;
+    lyrics: [] | [string];
     year: bigint;
     language: _SongLanguage;
     youtubeId: string;
@@ -1483,6 +1669,7 @@ function from_candid_record_n53(_uploadFile: (file: ExternalBlob) => Promise<Uin
     title: string;
     duration: string;
     album: string;
+    lyrics?: string;
     year: bigint;
     language: SongLanguage;
     youtubeId: string;
@@ -1494,13 +1681,14 @@ function from_candid_record_n53(_uploadFile: (file: ExternalBlob) => Promise<Uin
         title: value.title,
         duration: value.duration,
         album: value.album,
+        lyrics: record_opt_to_undefined(from_candid_opt_n31(_uploadFile, _downloadFile, value.lyrics)),
         year: value.year,
-        language: from_candid_SongLanguage_n54(_uploadFile, _downloadFile, value.language),
+        language: from_candid_SongLanguage_n60(_uploadFile, _downloadFile, value.language),
         youtubeId: value.youtubeId,
-        style: from_candid_SongStyle_n56(_uploadFile, _downloadFile, value.style)
+        style: from_candid_SongStyle_n62(_uploadFile, _downloadFile, value.style)
     };
 }
-function from_candid_record_n60(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_record_n66(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     status: _UserStatus;
     country: string;
     userId: string;
@@ -1534,7 +1722,7 @@ function from_candid_record_n60(_uploadFile: (file: ExternalBlob) => Promise<Uin
     pincode: string;
 } {
     return {
-        status: from_candid_UserStatus_n61(_uploadFile, _downloadFile, value.status),
+        status: from_candid_UserStatus_n67(_uploadFile, _downloadFile, value.status),
         country: value.country,
         userId: value.userId,
         name: value.name,
@@ -1551,7 +1739,7 @@ function from_candid_record_n60(_uploadFile: (file: ExternalBlob) => Promise<Uin
         pincode: value.pincode
     };
 }
-function from_candid_record_n70(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_record_n78(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     status: _UserStatus;
     userId: string;
     name: string;
@@ -1565,14 +1753,52 @@ function from_candid_record_n70(_uploadFile: (file: ExternalBlob) => Promise<Uin
     phone: string;
 } {
     return {
-        status: from_candid_UserStatus_n61(_uploadFile, _downloadFile, value.status),
+        status: from_candid_UserStatus_n67(_uploadFile, _downloadFile, value.status),
         userId: value.userId,
         name: value.name,
         email: value.email,
         phone: value.phone
     };
 }
-function from_candid_variant_n33(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_variant_n28(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+    ok: _SongComment;
+} | {
+    err: string;
+}): {
+    __kind__: "ok";
+    ok: SongComment;
+} | {
+    __kind__: "err";
+    err: string;
+} {
+    return "ok" in value ? {
+        __kind__: "ok",
+        ok: from_candid_SongComment_n29(_uploadFile, _downloadFile, value.ok)
+    } : "err" in value ? {
+        __kind__: "err",
+        err: value.err
+    } : value;
+}
+function from_candid_variant_n34(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+    ok: null;
+} | {
+    err: string;
+}): {
+    __kind__: "ok";
+    ok: null;
+} | {
+    __kind__: "err";
+    err: string;
+} {
+    return "ok" in value ? {
+        __kind__: "ok",
+        ok: value.ok
+    } : "err" in value ? {
+        __kind__: "err",
+        err: value.err
+    } : value;
+}
+function from_candid_variant_n39(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     pan: null;
 } | {
     other: null;
@@ -1587,14 +1813,14 @@ function from_candid_variant_n33(_uploadFile: (file: ExternalBlob) => Promise<Ui
 }): DocumentCategory {
     return "pan" in value ? DocumentCategory.pan : "other" in value ? DocumentCategory.other : "voter" in value ? DocumentCategory.voter : "passport" in value ? DocumentCategory.passport : "aadhaar" in value ? DocumentCategory.aadhaar : "driving" in value ? DocumentCategory.driving : value;
 }
-function from_candid_variant_n38(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_variant_n44(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     privateSector: null;
 } | {
     government: null;
 }): JobSector {
     return "privateSector" in value ? JobSector.privateSector : "government" in value ? JobSector.government : value;
 }
-function from_candid_variant_n43(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_variant_n49(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     shipped: null;
 } | {
     cancelled: null;
@@ -1607,7 +1833,7 @@ function from_candid_variant_n43(_uploadFile: (file: ExternalBlob) => Promise<Ui
 }): OrderStatus {
     return "shipped" in value ? OrderStatus.shipped : "cancelled" in value ? OrderStatus.cancelled : "pending" in value ? OrderStatus.pending : "delivered" in value ? OrderStatus.delivered : "confirmed" in value ? OrderStatus.confirmed : value;
 }
-function from_candid_variant_n50(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_variant_n56(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     laptops: null;
 } | {
     accessories: null;
@@ -1618,7 +1844,7 @@ function from_candid_variant_n50(_uploadFile: (file: ExternalBlob) => Promise<Ui
 }): ProductCategory {
     return "laptops" in value ? ProductCategory.laptops : "accessories" in value ? ProductCategory.accessories : "networking" in value ? ProductCategory.networking : "desktops" in value ? ProductCategory.desktops : value;
 }
-function from_candid_variant_n55(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_variant_n61(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     mixed: null;
 } | {
     hindi: null;
@@ -1633,7 +1859,7 @@ function from_candid_variant_n55(_uploadFile: (file: ExternalBlob) => Promise<Ui
 }): SongLanguage {
     return "mixed" in value ? SongLanguage.mixed : "hindi" in value ? SongLanguage.hindi : "bodo" in value ? SongLanguage.bodo : "nepali" in value ? SongLanguage.nepali : "assamese" in value ? SongLanguage.assamese : "bengali" in value ? SongLanguage.bengali : value;
 }
-function from_candid_variant_n57(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_variant_n63(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     sad: null;
 } | {
     patriotic: null;
@@ -1656,14 +1882,14 @@ function from_candid_variant_n57(_uploadFile: (file: ExternalBlob) => Promise<Ui
 }): SongStyle {
     return "sad" in value ? SongStyle.sad : "patriotic" in value ? SongStyle.patriotic : "romantic" in value ? SongStyle.romantic : "bihu" in value ? SongStyle.bihu : "folk" in value ? SongStyle.folk : "children" in value ? SongStyle.children : "modern" in value ? SongStyle.modern : "dance" in value ? SongStyle.dance : "devotional" in value ? SongStyle.devotional : "classical" in value ? SongStyle.classical : value;
 }
-function from_candid_variant_n62(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_variant_n68(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     verified: null;
 } | {
     pending: null;
 }): UserStatus {
     return "verified" in value ? UserStatus.verified : "pending" in value ? UserStatus.pending : value;
 }
-function from_candid_variant_n66(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_variant_n72(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     admin: null;
 } | {
     user: null;
@@ -1672,7 +1898,26 @@ function from_candid_variant_n66(_uploadFile: (file: ExternalBlob) => Promise<Ui
 }): UserRole {
     return "admin" in value ? UserRole.admin : "user" in value ? UserRole.user : "guest" in value ? UserRole.guest : value;
 }
-function from_candid_variant_n68(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_variant_n75(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+    ok: bigint;
+} | {
+    err: string;
+}): {
+    __kind__: "ok";
+    ok: bigint;
+} | {
+    __kind__: "err";
+    err: string;
+} {
+    return "ok" in value ? {
+        __kind__: "ok",
+        ok: value.ok
+    } : "err" in value ? {
+        __kind__: "err",
+        err: value.err
+    } : value;
+}
+function from_candid_variant_n76(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     ok: _UserLoginProfile;
 } | {
     err: string;
@@ -1685,13 +1930,13 @@ function from_candid_variant_n68(_uploadFile: (file: ExternalBlob) => Promise<Ui
 } {
     return "ok" in value ? {
         __kind__: "ok",
-        ok: from_candid_UserLoginProfile_n69(_uploadFile, _downloadFile, value.ok)
+        ok: from_candid_UserLoginProfile_n77(_uploadFile, _downloadFile, value.ok)
     } : "err" in value ? {
         __kind__: "err",
         err: value.err
     } : value;
 }
-function from_candid_variant_n75(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_variant_n83(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     ok: string;
 } | {
     err: string;
@@ -1710,23 +1955,26 @@ function from_candid_variant_n75(_uploadFile: (file: ExternalBlob) => Promise<Ui
         err: value.err
     } : value;
 }
-function from_candid_vec_n29(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_DocumentCard>): Array<DocumentCard> {
-    return value.map((x)=>from_candid_DocumentCard_n30(_uploadFile, _downloadFile, x));
+function from_candid_vec_n35(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_DocumentCard>): Array<DocumentCard> {
+    return value.map((x)=>from_candid_DocumentCard_n36(_uploadFile, _downloadFile, x));
 }
-function from_candid_vec_n34(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_Job>): Array<Job> {
-    return value.map((x)=>from_candid_Job_n35(_uploadFile, _downloadFile, x));
+function from_candid_vec_n40(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_Job>): Array<Job> {
+    return value.map((x)=>from_candid_Job_n41(_uploadFile, _downloadFile, x));
 }
-function from_candid_vec_n39(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_Order>): Array<Order> {
-    return value.map((x)=>from_candid_Order_n40(_uploadFile, _downloadFile, x));
+function from_candid_vec_n45(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_Order>): Array<Order> {
+    return value.map((x)=>from_candid_Order_n46(_uploadFile, _downloadFile, x));
 }
-async function from_candid_vec_n44(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_Product>): Promise<Array<Product>> {
-    return await Promise.all(value.map(async (x)=>await from_candid_Product_n45(_uploadFile, _downloadFile, x)));
+async function from_candid_vec_n50(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_Product>): Promise<Array<Product>> {
+    return await Promise.all(value.map(async (x)=>await from_candid_Product_n51(_uploadFile, _downloadFile, x)));
 }
-function from_candid_vec_n51(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_Song>): Array<Song> {
-    return value.map((x)=>from_candid_Song_n52(_uploadFile, _downloadFile, x));
+function from_candid_vec_n57(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_Song>): Array<Song> {
+    return value.map((x)=>from_candid_Song_n58(_uploadFile, _downloadFile, x));
 }
-function from_candid_vec_n58(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_UserRegistrationData>): Array<UserRegistrationData> {
-    return value.map((x)=>from_candid_UserRegistrationData_n59(_uploadFile, _downloadFile, x));
+function from_candid_vec_n64(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_UserRegistrationData>): Array<UserRegistrationData> {
+    return value.map((x)=>from_candid_UserRegistrationData_n65(_uploadFile, _downloadFile, x));
+}
+function from_candid_vec_n74(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_SongComment>): Array<SongComment> {
+    return value.map((x)=>from_candid_SongComment_n29(_uploadFile, _downloadFile, x));
 }
 function to_candid_DocumentCard_n8(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: DocumentCard): _DocumentCard {
     return to_candid_record_n9(_uploadFile, _downloadFile, value);
@@ -1743,11 +1991,11 @@ function to_candid_JobSector_n14(_uploadFile: (file: ExternalBlob) => Promise<Ui
 function to_candid_Job_n12(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Job): _Job {
     return to_candid_record_n13(_uploadFile, _downloadFile, value);
 }
-function to_candid_OrderStatus_n73(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: OrderStatus): _OrderStatus {
-    return to_candid_variant_n74(_uploadFile, _downloadFile, value);
+function to_candid_OrderStatus_n81(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: OrderStatus): _OrderStatus {
+    return to_candid_variant_n82(_uploadFile, _downloadFile, value);
 }
-function to_candid_Order_n71(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Order): _Order {
-    return to_candid_record_n72(_uploadFile, _downloadFile, value);
+function to_candid_Order_n79(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Order): _Order {
+    return to_candid_record_n80(_uploadFile, _downloadFile, value);
 }
 function to_candid_ProductCategory_n19(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: ProductCategory): _ProductCategory {
     return to_candid_variant_n20(_uploadFile, _downloadFile, value);
@@ -1764,14 +2012,17 @@ function to_candid_SongStyle_n25(_uploadFile: (file: ExternalBlob) => Promise<Ui
 function to_candid_Song_n21(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Song): _Song {
     return to_candid_record_n22(_uploadFile, _downloadFile, value);
 }
-function to_candid_UserRole_n27(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: UserRole): _UserRole {
-    return to_candid_variant_n28(_uploadFile, _downloadFile, value);
+function to_candid_UserRole_n32(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: UserRole): _UserRole {
+    return to_candid_variant_n33(_uploadFile, _downloadFile, value);
 }
 function to_candid__CaffeineStorageRefillInformation_n2(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _CaffeineStorageRefillInformation): __CaffeineStorageRefillInformation {
     return to_candid_record_n3(_uploadFile, _downloadFile, value);
 }
 function to_candid_opt_n1(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _CaffeineStorageRefillInformation | null): [] | [__CaffeineStorageRefillInformation] {
     return value === null ? candid_none() : candid_some(to_candid__CaffeineStorageRefillInformation_n2(_uploadFile, _downloadFile, value));
+}
+function to_candid_opt_n27(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: string | null): [] | [string] {
+    return value === null ? candid_none() : candid_some(value);
 }
 function to_candid_record_n13(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     id: bigint;
@@ -1848,6 +2099,7 @@ function to_candid_record_n22(_uploadFile: (file: ExternalBlob) => Promise<Uint8
     title: string;
     duration: string;
     album: string;
+    lyrics?: string;
     year: bigint;
     language: SongLanguage;
     youtubeId: string;
@@ -1858,6 +2110,7 @@ function to_candid_record_n22(_uploadFile: (file: ExternalBlob) => Promise<Uint8
     title: string;
     duration: string;
     album: string;
+    lyrics: [] | [string];
     year: bigint;
     language: _SongLanguage;
     youtubeId: string;
@@ -1869,6 +2122,7 @@ function to_candid_record_n22(_uploadFile: (file: ExternalBlob) => Promise<Uint8
         title: value.title,
         duration: value.duration,
         album: value.album,
+        lyrics: value.lyrics ? candid_some(value.lyrics) : candid_none(),
         year: value.year,
         language: to_candid_SongLanguage_n23(_uploadFile, _downloadFile, value.language),
         youtubeId: value.youtubeId,
@@ -1884,7 +2138,7 @@ function to_candid_record_n3(_uploadFile: (file: ExternalBlob) => Promise<Uint8A
         proposed_top_up_amount: value.proposed_top_up_amount ? candid_some(value.proposed_top_up_amount) : candid_none()
     };
 }
-function to_candid_record_n72(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function to_candid_record_n80(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     id: bigint;
     customerName: string;
     status: OrderStatus;
@@ -1922,7 +2176,7 @@ function to_candid_record_n72(_uploadFile: (file: ExternalBlob) => Promise<Uint8
     return {
         id: value.id,
         customerName: value.customerName,
-        status: to_candid_OrderStatus_n73(_uploadFile, _downloadFile, value.status),
+        status: to_candid_OrderStatus_n81(_uploadFile, _downloadFile, value.status),
         paymentStatus: value.paymentStatus,
         paymentMethod: value.paymentMethod,
         customerPhone: value.customerPhone,
@@ -2095,7 +2349,7 @@ function to_candid_variant_n26(_uploadFile: (file: ExternalBlob) => Promise<Uint
         classical: null
     } : value;
 }
-function to_candid_variant_n28(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: UserRole): {
+function to_candid_variant_n33(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: UserRole): {
     admin: null;
 } | {
     user: null;
@@ -2110,7 +2364,7 @@ function to_candid_variant_n28(_uploadFile: (file: ExternalBlob) => Promise<Uint
         guest: null
     } : value;
 }
-function to_candid_variant_n74(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: OrderStatus): {
+function to_candid_variant_n82(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: OrderStatus): {
     shipped: null;
 } | {
     cancelled: null;

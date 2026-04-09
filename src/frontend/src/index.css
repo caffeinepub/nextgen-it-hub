@@ -16,6 +16,13 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Fraunces";
+  src: url("/assets/fonts/Fraunces.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+
 @layer base {
   :root {
     --radius: 0.75rem;
@@ -69,6 +76,14 @@
     --sidebar-accent-foreground: 0.95 0.01 220;
     --sidebar-border: 0.25 0.04 240;
     --sidebar-ring: 0.52 0.22 260;
+
+    /* Zubeen Garg iOS-Style Theme */
+    --zubeen-bg: #0b1f2e;
+    --zubeen-accent-red: #ff6b6b;
+    --zubeen-golden: #d4af37;
+    --zubeen-text: #ffffff;
+    --zubeen-text-muted: #b0b0b0;
+    --zubeen-overlay: rgba(11, 31, 46, 0.85);
 
     /* Custom theme variables (overridable via JS) */
     --site-primary: #2874f0;
@@ -629,5 +644,147 @@
   .bill-transaction-amount {
     @apply text-lg font-bold;
     color: var(--bill-accent);
+  }
+
+  /* Zubeen Garg iOS-Style Utilities */
+  .zubeen-container {
+    @apply bg-[var(--zubeen-bg)] text-[var(--zubeen-text)];
+  }
+
+  .zubeen-hero {
+    @apply text-5xl md:text-6xl font-bold tracking-tight;
+    color: var(--zubeen-golden);
+  }
+
+  .zubeen-hero-subtitle {
+    @apply text-lg md:text-xl mt-2;
+    color: var(--zubeen-text-muted);
+  }
+
+  .zubeen-divider {
+    @apply h-px mt-8 mb-8;
+    background: linear-gradient(to right, var(--zubeen-golden), transparent);
+  }
+
+  .zubeen-nav-tabs {
+    @apply flex gap-6 md:gap-8 overflow-x-auto pb-4;
+    border-bottom: 2px solid var(--zubeen-golden);
+  }
+
+  .zubeen-nav-tab {
+    @apply px-4 py-2 font-semibold text-sm md:text-base transition-all whitespace-nowrap;
+    color: var(--zubeen-text-muted);
+    position: relative;
+    border-bottom: 3px solid transparent;
+  }
+
+  .zubeen-nav-tab.active {
+    color: var(--zubeen-text);
+    border-bottom-color: var(--zubeen-accent-red);
+  }
+
+  .zubeen-song-card {
+    @apply p-0 rounded-none shadow-lg hover:shadow-xl transition-shadow relative overflow-hidden;
+    background: linear-gradient(
+      135deg,
+      rgba(212, 175, 55, 0.1),
+      rgba(255, 107, 107, 0.05)
+    );
+    border: 1px solid var(--zubeen-golden);
+    aspect-ratio: 1 / 1;
+  }
+
+  .zubeen-song-card-image {
+    @apply w-full h-full rounded-none object-cover;
+  }
+
+  .zubeen-song-card-overlay {
+    @apply absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent rounded-none flex flex-col justify-end p-4;
+  }
+
+  .zubeen-song-title {
+    @apply text-xl md:text-2xl font-bold;
+    color: var(--zubeen-text);
+  }
+
+  .zubeen-song-metadata {
+    @apply text-xs md:text-sm mt-2;
+    color: var(--zubeen-text-muted);
+  }
+
+  .zubeen-popup {
+    @apply rounded-2xl shadow-2xl border overflow-y-auto;
+    background: var(--zubeen-overlay);
+    backdrop-filter: blur(16px);
+    border-color: var(--zubeen-golden);
+    max-height: 80vh;
+  }
+
+  .zubeen-popup-header {
+    @apply p-6 border-b;
+    border-color: var(--zubeen-golden);
+  }
+
+  .zubeen-popup-title {
+    @apply text-2xl md:text-3xl font-bold;
+    color: var(--zubeen-golden);
+  }
+
+  .zubeen-lyrics {
+    @apply text-2xl md:text-3xl font-serif leading-relaxed;
+    font-family: "Fraunces", "Plus Jakarta Sans", serif;
+    color: var(--zubeen-text);
+  }
+
+  .zubeen-lyrics-section {
+    @apply p-6 border-b;
+    border-color: var(--zubeen-golden);
+  }
+
+  .zubeen-action-button {
+    @apply px-6 py-3 rounded-lg font-semibold transition-all;
+    background-color: var(--zubeen-accent-red);
+    color: var(--zubeen-text);
+  }
+
+  .zubeen-action-button:hover {
+    background-color: #ff5252;
+    box-shadow: 0 8px 24px rgba(255, 107, 107, 0.3);
+  }
+
+  .zubeen-like-button {
+    @apply p-3 rounded-full transition-all;
+    background-color: rgba(255, 107, 107, 0.1);
+    color: var(--zubeen-accent-red);
+  }
+
+  .zubeen-like-button.liked {
+    @apply bg-[var(--zubeen-accent-red)];
+    color: var(--zubeen-text);
+  }
+
+  .zubeen-comment-input {
+    @apply w-full px-4 py-3 rounded-lg bg-[rgba(255,255,255,0.1)] text-[var(--zubeen-text)] border;
+    border-color: var(--zubeen-golden);
+  }
+
+  .zubeen-comment-input::placeholder {
+    color: var(--zubeen-text-muted);
+  }
+
+  .zubeen-comment {
+    @apply p-4 rounded-lg mb-3;
+    background-color: rgba(212, 175, 55, 0.05);
+    border-left: 3px solid var(--zubeen-golden);
+  }
+
+  .zubeen-comment-author {
+    @apply font-bold text-sm;
+    color: var(--zubeen-golden);
+  }
+
+  .zubeen-comment-text {
+    @apply text-sm mt-1;
+    color: var(--zubeen-text);
   }
 }

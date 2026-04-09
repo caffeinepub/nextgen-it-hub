@@ -1,6 +1,7 @@
 import List "mo:core/List";
 import Nat "mo:core/Nat";
 import Map "mo:core/Map";
+import Set "mo:core/Set";
 import Ord "mo:core/Order";
 import Runtime "mo:core/Runtime";
 import Array "mo:core/Array";
@@ -12,7 +13,9 @@ import Storage "lib/storage";
 import MixinStorage "mixins/storage-api";
 import MixinUserRegistration "mixins/user-registration-api";
 import UserRegTypes "types/userRegistration";
+import Migration "migration";
 
+(with migration = Migration.run)
 actor {
   let accessControlState = AccessControl.initState();
   include MixinAuthorization(accessControlState);
@@ -125,6 +128,7 @@ actor {
     language : SongLanguage;
     youtubeId : Text;
     duration : Text;
+    lyrics : ?Text;
   };
 
   module Song {
@@ -277,6 +281,34 @@ actor {
     shipmentApiUrl : Text;
   };
   var appSettings : ?AppSettings = null;
+
+  // ── Song Engagement (Likes & Comments) ───────────────────────────────────────────
+  // songId (Text) → Set of userId strings (Text) who liked this song
+  let songLikes = Map.empty<Text, Set.Set<Text>>();
+
+  public type SongComment = {
+    id : Text;
+    songId : Text;
+    userId : Text;
+    userName : Text;
+    text : Text;
+    createdAt : Int;
+    parentCommentId : ?Text;
+    likeCount : Nat;
+  };
+
+  module SongComment {
+    public func compare(a : SongComment, b : SongComment) : Ord.Order {
+      // Text compare for IDs; sort ascending by creation time
+      if (a.createdAt < b.createdAt) { #less }
+      else if (a.createdAt > b.createdAt) { #greater }
+      else { #equal };
+    };
+  };
+
+  // commentId (Text) → SongComment
+  let songComments = Map.empty<Text, SongComment>();
+  var nextCommentId : Nat = 1;
 
   // ════════════════════════════════════════════════════════════════════════════════
   // User Profile
@@ -633,5 +665,119 @@ actor {
 
   public query func getAppSettings() : async ?AppSettings {
     appSettings;
+  };
+
+  // ════════════════════════════════════════════════════════════════════════════════
+  // Song Likes
+  // ════════════════════════════════════════════════════════════════════════════════
+
+  public shared ({ caller }) func toggleSongLike(songId : Text) : async { liked : Bool; count : Nat } {
+    if (caller.isAnonymous()) {
+      Runtime.trap("Unauthorized: must be logged in to like songs");
+    };
+    let userId = caller.toText();
+    let likersSet = switch (songLikes.get(songId)) {
+      case (null) { Set.empty<Text>() };
+      case (?s) { s };
+    };
+    let alreadyLiked = likersSet.contains(userId);
+    if (alreadyLiked) {
+      likersSet.remove(userId);
+    } else {
+      likersSet.add(userId);
+    };
+    songLikes.add(songId, likersSet);
+    { liked = not alreadyLiked; count = likersSet.size() };
+  };
+
+  public query ({ caller }) func getSongLikes(songId : Text) : async { count : Nat; likedByUser : Bool } {
+    let likersSet = switch (songLikes.get(songId)) {
+      case (null) { return { count = 0; likedByUser = false } };
+      case (?s) { s };
+    };
+    let likedByUser = if (caller.isAnonymous()) {
+      false;
+    } else {
+      likersSet.contains(caller.toText());
+    };
+    { count = likersSet.size(); likedByUser };
+  };
+
+  // ════════════════════════════════════════════════════════════════════════════════
+  // Song Comments
+  // ════════════════════════════════════════════════════════════════════════════════
+
+  public shared ({ caller }) func addSongComment(
+    songId : Text,
+    userName : Text,
+    text : Text,
+    parentCommentId : ?Text,
+  ) : async { #ok : SongComment; #err : Text } {
+    if (caller.isAnonymous()) {
+      return #err("Unauthorized: must be logged in to comment");
+    };
+    if (text.size() == 0) {
+      return #err("Comment text cannot be empty");
+    };
+    // Validate parent exists if provided
+    switch (parentCommentId) {
+      case (?pid) {
+        switch (songComments.get(pid)) {
+          case (null) { return #err("Parent comment not found") };
+          case (?_) {};
+        };
+      };
+      case (null) {};
+    };
+    let commentId = nextCommentId.toText() # "-" # songId;
+    nextCommentId += 1;
+    let comment : SongComment = {
+      id = commentId;
+      songId;
+      userId = caller.toText();
+      userName;
+      text;
+      createdAt = Time.now();
+      parentCommentId;
+      likeCount = 0;
+    };
+    songComments.add(commentId, comment);
+    #ok(comment);
+  };
+
+  public query func getSongComments(songId : Text) : async [SongComment] {
+    songComments.values()
+      .filter(func(c) { c.songId == songId })
+      .toArray()
+      .sort();
+  };
+
+  public shared ({ caller }) func deleteSongComment(commentId : Text) : async { #ok : (); #err : Text } {
+    switch (songComments.get(commentId)) {
+      case (null) { #err("Comment not found") };
+      case (?comment) {
+        let isOwner = (not caller.isAnonymous()) and (comment.userId == caller.toText());
+        let isAdmin = AccessControl.isAdmin(accessControlState, caller);
+        if (not isOwner and not isAdmin) {
+          return #err("Unauthorized: only comment owner or admin can delete");
+        };
+        songComments.remove(commentId);
+        #ok(());
+      };
+    };
+  };
+
+  public shared ({ caller }) func likeSongComment(commentId : Text) : async { #ok : Nat; #err : Text } {
+    if (caller.isAnonymous()) {
+      return #err("Unauthorized: must be logged in to like comments");
+    };
+    switch (songComments.get(commentId)) {
+      case (null) { #err("Comment not found") };
+      case (?comment) {
+        let updated = { comment with likeCount = comment.likeCount + 1 };
+        songComments.add(commentId, updated);
+        #ok(updated.likeCount);
+      };
+    };
   };
 };

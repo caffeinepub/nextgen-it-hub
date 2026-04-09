@@ -139,12 +139,18 @@ import {
   getContactSocialLinks,
   getContactSubmissions,
   getZubeenAchievements,
+  getZubeenBiographyText,
   getZubeenBooks,
+  getZubeenHeroSubtitle,
+  getZubeenHeroTitle,
   getZubeenPhotos,
   markContactSubmissionRead,
   saveBillHubPromos,
   saveZubeenAchievements,
+  saveZubeenBiographyText,
   saveZubeenBooks,
+  saveZubeenHeroSubtitle,
+  saveZubeenHeroTitle,
   saveZubeenPhotos,
   setContactAboutParagraph,
   setContactAdminPhoto,
@@ -2754,6 +2760,7 @@ interface SongFormData {
   language: SongLanguage;
   youtubeId: string;
   duration: string;
+  lyrics: string;
 }
 
 const DEFAULT_SONG: SongFormData = {
@@ -2765,6 +2772,7 @@ const DEFAULT_SONG: SongFormData = {
   language: SongLanguage.assamese,
   youtubeId: "",
   duration: "4:00",
+  lyrics: "",
 };
 
 function SongsTab() {
@@ -2812,6 +2820,8 @@ function SongsTab() {
 
   const openEdit = (s: Song) => {
     setEditingSong(s);
+    // Load lyrics from localStorage
+    const savedLyrics = localStorage.getItem(`songLyrics_${s.id}`) ?? "";
     setForm({
       title: s.title,
       album: s.album,
@@ -2821,6 +2831,7 @@ function SongsTab() {
       language: s.language,
       youtubeId: s.youtubeId,
       duration: s.duration,
+      lyrics: savedLyrics,
     });
     setModalOpen(true);
   };
@@ -2844,9 +2855,27 @@ function SongsTab() {
     try {
       if (editingSong) {
         await updateSong.mutateAsync(song);
+        // Save lyrics to localStorage keyed by song ID
+        if (form.lyrics.trim()) {
+          localStorage.setItem(
+            `songLyrics_${editingSong.id}`,
+            form.lyrics.trim(),
+          );
+        } else {
+          localStorage.removeItem(`songLyrics_${editingSong.id}`);
+        }
         toast.success("Song updated!");
       } else {
-        await addSong.mutateAsync(song);
+        const result = await addSong.mutateAsync(song);
+        void result;
+        // For new songs we don't have an ID yet, store with a temp key
+        // will be resolved on next page load from the list
+        if (form.lyrics.trim()) {
+          localStorage.setItem(
+            `songLyricsTemp_${form.title.replace(/\s+/g, "_")}`,
+            form.lyrics.trim(),
+          );
+        }
         toast.success("Song added!");
       }
       setModalOpen(false);
@@ -3158,6 +3187,27 @@ function SongsTab() {
               <p className="text-xs text-gray-400 mt-1">
                 Paste the YouTube video ID (11 characters). Leave blank if no
                 video.
+              </p>
+            </div>
+            <div>
+              <Label htmlFor="slyrics">Song Lyrics (Assamese/Hindi)</Label>
+              <Textarea
+                data-ocid="admin.songs.lyrics.textarea"
+                id="slyrics"
+                value={form.lyrics}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, lyrics: e.target.value }))
+                }
+                placeholder="Enter lyrics here (supports Assamese script)"
+                rows={6}
+                className="mt-1 text-sm"
+                style={{
+                  fontFamily: "'Noto Sans Bengali', 'Noto Serif', serif",
+                }}
+              />
+              <p className="text-xs mt-1" style={{ color: "#8BA5BB" }}>
+                Optional. Supports Assamese (অসমীয়া), Hindi, and other scripts.
+                Shown as popup on the Zubeen page.
               </p>
             </div>
           </div>
@@ -7942,9 +7992,33 @@ function BillHubTab() {
 
 // ---- Zubeen Content Tab ----
 function ZubeenContentTab() {
-  const [subTab, setSubTab] = useState<"books" | "photos" | "achievements">(
-    "books",
+  const [subTab, setSubTab] = useState<
+    "books" | "photos" | "achievements" | "pagesettings"
+  >("pagesettings");
+
+  // --- Zubeen Page Settings ---
+  const [heroTitle, setHeroTitle] = useState(() => getZubeenHeroTitle());
+  const [heroSubtitle, setHeroSubtitle] = useState(() =>
+    getZubeenHeroSubtitle(),
   );
+  const [biographyText, setBiographyText] = useState(() =>
+    getZubeenBiographyText(),
+  );
+
+  const handleSaveHero = () => {
+    saveZubeenHeroTitle(heroTitle);
+    saveZubeenHeroSubtitle(heroSubtitle);
+    toast.success(
+      "Zubeen page hero saved! Reload the Zubeen page to see changes.",
+    );
+  };
+
+  const handleSaveBiography = () => {
+    saveZubeenBiographyText(biographyText);
+    toast.success(
+      "Biography text saved! Reload the Zubeen page to see changes.",
+    );
+  };
 
   // --- Books State ---
   const [books, setBooks] = useState<ZubeenBook[]>(() => getZubeenBooks());
@@ -8123,11 +8197,12 @@ function ZubeenContentTab() {
 
       {/* Sub-tab navigation */}
       <div
-        className="flex items-center gap-1 p-1 rounded-xl mb-6 w-fit"
+        className="flex items-center gap-1 p-1 rounded-xl mb-6 w-fit flex-wrap"
         style={{ background: "#F0F4F8", border: "1px solid #E6ECF2" }}
       >
         {(
           [
+            { key: "pagesettings", label: "⚙️ Page Settings", color: "#FF6B6B" },
             { key: "books", label: "📚 Books", color: "#10B981" },
             { key: "photos", label: "📸 Photos", color: "#6366F1" },
             {
@@ -8136,7 +8211,7 @@ function ZubeenContentTab() {
               color: "#D4AF37",
             },
           ] as {
-            key: "books" | "photos" | "achievements";
+            key: "pagesettings" | "books" | "photos" | "achievements";
             label: string;
             color: string;
           }[]
@@ -8153,6 +8228,148 @@ function ZubeenContentTab() {
           </button>
         ))}
       </div>
+
+      {/* Page Settings Sub-tab */}
+      {subTab === "pagesettings" && (
+        <div className="space-y-6">
+          {/* Hero Title & Subtitle */}
+          <div
+            className="rounded-2xl p-5"
+            style={{
+              background: "linear-gradient(135deg, #1A0820, #0F0515)",
+              border: "1px solid rgba(255,107,107,0.3)",
+            }}
+          >
+            <div className="flex items-center gap-3 mb-4">
+              <div
+                className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
+                style={{
+                  background: "rgba(255,107,107,0.15)",
+                  border: "1px solid rgba(255,107,107,0.3)",
+                }}
+              >
+                <Pencil size={16} style={{ color: "#FF6B6B" }} />
+              </div>
+              <div>
+                <h4 className="font-bold text-sm" style={{ color: "#FFD5D5" }}>
+                  ✏️ Zubeen Page Hero Title &amp; Subtitle
+                </h4>
+                <p className="text-xs" style={{ color: "#8BA5BB" }}>
+                  Shown at the top of the Zubeen Garg tribute page
+                </p>
+              </div>
+            </div>
+            <div className="space-y-3 mb-4">
+              <div>
+                <Label
+                  htmlFor="zubeen-hero-title"
+                  className="text-xs mb-1.5 block font-semibold"
+                  style={{ color: "#C7D2E0" }}
+                >
+                  Zubeen Page Hero Title
+                </Label>
+                <Input
+                  data-ocid="admin.zubeen.settings.hero_title.input"
+                  id="zubeen-hero-title"
+                  value={heroTitle}
+                  onChange={(e) => setHeroTitle(e.target.value)}
+                  placeholder="Zubeen Garg"
+                  style={{
+                    background: "rgba(255,255,255,0.07)",
+                    borderColor: "rgba(255,107,107,0.3)",
+                    color: "#fff",
+                  }}
+                />
+              </div>
+              <div>
+                <Label
+                  htmlFor="zubeen-hero-subtitle"
+                  className="text-xs mb-1.5 block font-semibold"
+                  style={{ color: "#C7D2E0" }}
+                >
+                  Zubeen Page Hero Subtitle
+                </Label>
+                <Input
+                  data-ocid="admin.zubeen.settings.hero_subtitle.input"
+                  id="zubeen-hero-subtitle"
+                  value={heroSubtitle}
+                  onChange={(e) => setHeroSubtitle(e.target.value)}
+                  placeholder="The Voice of Assam"
+                  style={{
+                    background: "rgba(255,255,255,0.07)",
+                    borderColor: "rgba(255,107,107,0.3)",
+                    color: "#fff",
+                  }}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end">
+              <Button
+                data-ocid="admin.zubeen.settings.save_hero.button"
+                onClick={handleSaveHero}
+                className="gap-2"
+                style={{ background: "#FF6B6B", color: "#fff" }}
+              >
+                <Save size={14} />
+                Save Hero Text
+              </Button>
+            </div>
+          </div>
+
+          {/* Biography Text */}
+          <div
+            className="rounded-2xl p-5"
+            style={{
+              background: "linear-gradient(135deg, #1A1206, #0F0900)",
+              border: "1px solid rgba(212,175,55,0.3)",
+            }}
+          >
+            <div className="flex items-center gap-3 mb-4">
+              <div
+                className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
+                style={{
+                  background: "rgba(212,175,55,0.15)",
+                  border: "1px solid rgba(212,175,55,0.3)",
+                }}
+              >
+                <FileText size={16} style={{ color: "#D4AF37" }} />
+              </div>
+              <div>
+                <h4 className="font-bold text-sm" style={{ color: "#F0E0A0" }}>
+                  📖 Zubeen Biography Text
+                </h4>
+                <p className="text-xs" style={{ color: "#8BA5BB" }}>
+                  Shown in the Biography popup window (Heartthrob Zubeen Garg)
+                </p>
+              </div>
+            </div>
+            <Textarea
+              data-ocid="admin.zubeen.settings.biography.textarea"
+              value={biographyText}
+              onChange={(e) => setBiographyText(e.target.value)}
+              rows={8}
+              placeholder="Write Zubeen Garg's biography here..."
+              className="mb-4 text-sm"
+              style={{
+                background: "rgba(255,255,255,0.06)",
+                borderColor: "rgba(212,175,55,0.3)",
+                color: "#E8D5A0",
+              }}
+            />
+            <div className="flex justify-end">
+              <Button
+                data-ocid="admin.zubeen.settings.save_biography.button"
+                onClick={handleSaveBiography}
+                className="gap-2"
+                style={{ background: "#D4AF37", color: "#0B0E14" }}
+              >
+                <Save size={14} />
+                Save Biography
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Books Sub-tab */}
       {subTab === "books" && (

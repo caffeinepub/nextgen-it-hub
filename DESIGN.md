@@ -160,3 +160,49 @@ Immersive FinTech experience with vibrant purple-to-blue gradient primary accent
 
 ### Differentiation
 PhonePe-inspired gradient immersion creates distinctive FinTech aesthetic distinct from Flipkart commerce UI. Cyan accents + purple-blue gradient vs. Flipkart's flat blue. Dark deep background conveys premium, secure financial context. Bilingual support + promo badges on every transaction reinforce user value proposition.
+
+## Zubeen Garg Tribute — iOS/Apple Music Style
+
+### Visual Direction
+Premium Apple Music-inspired tribute with glassmorphic popups, box-view square album art (0px radius), light red accent navigation, golden dividers. Dark navy base, smooth micro-interactions, admin-editable hero.
+
+### Zubeen Color Palette
+| Token | Value | Purpose |
+|-------|-------|---------|
+| Background | #0B1F2E | Deep navy primary surface |
+| Accent Red | #FF6B6B | Active tab underlines, action buttons |
+| Golden | #D4AF37 | Dividers, labels, premium accents |
+| Text | #FFFFFF | Primary text, song titles |
+| Text Muted | #B0B0B0 | Subtitles, metadata |
+
+### Zubeen Typography
+| Type | Font | Usage |
+|------|------|-------|
+| Hero Title | Bricolage Grotesque Bold | Main heading (admin-editable) |
+| Song Title | Plus Jakarta Sans Bold | Card overlays, 18-20px |
+| Lyrics | Fraunces (Serif) | Assamese lyrics popup, 28-32px |
+| Metadata | Plus Jakarta Sans Regular | Duration, artist info, 14-16px |
+
+### Zubeen Components
+| Component | Style |
+|-----------|-------|
+| Song Card | Box-view 1:1 square, 0px radius, golden border, gradient overlay, hover lift |
+| Nav Tab | Light red underline on active, muted gray default, golden bottom border |
+| Like Button | Circular, light red outline → filled on like |
+| Comment | White text, golden author, left golden border |
+| Action Button | Light red solid (#FF6B6B), white text |
+| Popup | Glassmorphic overlay, backdrop blur 16px, golden border |
+
+### Zubeen Motion
+- Tab switch: 0.2s fade, light red underline slide
+- Card hover: Shadow elevation
+- Like: Scale +10%, 0.3s
+- Popup open: Fade-in + slide-up, 0.4s
+
+### Zubeen Responsive
+- Mobile: 1-2 col grid, large touch targets
+- Tablet: 2-3 col grid
+- Desktop: 3-4 col, resizable popups
+
+### Zubeen Differentiation
+Light red + golden on dark navy ≠ main Flipkart blue or Documents orange. Box-view squares (0px) vs. rounded cards. Fraunces serif for Assamese cultural distinctiveness. Glassmorphism creates iOS-premium isolation.

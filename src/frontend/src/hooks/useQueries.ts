@@ -539,3 +539,153 @@ export function useValidatePromoCode() {
     },
   });
 }
+
+// ---- Song Likes & Comments (localStorage-based, keyed by userId) ----
+
+export interface SongComment {
+  id: string;
+  songId: string;
+  userId: string;
+  userName: string;
+  text: string;
+  timestamp: number;
+  parentId?: string;
+  likes: string[]; // userIds who liked this comment
+}
+
+function getSongLikesLocal(songId: string): string[] {
+  try {
+    const data = localStorage.getItem(`song_likes_${songId}`);
+    return data ? (JSON.parse(data) as string[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function setSongLikesLocal(songId: string, userIds: string[]): void {
+  try {
+    localStorage.setItem(`song_likes_${songId}`, JSON.stringify(userIds));
+  } catch {
+    /* ignore */
+  }
+}
+
+function getSongCommentsLocal(songId: string): SongComment[] {
+  try {
+    const data = localStorage.getItem(`song_comments_${songId}`);
+    return data ? (JSON.parse(data) as SongComment[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function setSongCommentsLocal(songId: string, comments: SongComment[]): void {
+  try {
+    localStorage.setItem(`song_comments_${songId}`, JSON.stringify(comments));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function useGetSongLikes(songId: string) {
+  return useQuery<string[]>({
+    queryKey: ["songLikes", songId],
+    queryFn: () => getSongLikesLocal(songId),
+    staleTime: 0,
+  });
+}
+
+export function useToggleSongLike() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      songId,
+      userId,
+    }: { songId: string; userId: string }) => {
+      const likes = getSongLikesLocal(songId);
+      const idx = likes.indexOf(userId);
+      const updated =
+        idx >= 0 ? likes.filter((id) => id !== userId) : [...likes, userId];
+      setSongLikesLocal(songId, updated);
+      return updated;
+    },
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: ["songLikes", vars.songId] });
+    },
+  });
+}
+
+export function useGetSongComments(songId: string) {
+  return useQuery<SongComment[]>({
+    queryKey: ["songComments", songId],
+    queryFn: () => getSongCommentsLocal(songId),
+    staleTime: 0,
+  });
+}
+
+export function useAddSongComment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (
+      comment: Omit<SongComment, "id" | "timestamp" | "likes">,
+    ) => {
+      const comments = getSongCommentsLocal(comment.songId);
+      const newComment: SongComment = {
+        ...comment,
+        id: `c_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+        timestamp: Date.now(),
+        likes: [],
+      };
+      setSongCommentsLocal(comment.songId, [...comments, newComment]);
+      return newComment;
+    },
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: ["songComments", vars.songId] });
+    },
+  });
+}
+
+export function useDeleteSongComment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      songId,
+      commentId,
+    }: { songId: string; commentId: string }) => {
+      const comments = getSongCommentsLocal(songId).filter(
+        (c) => c.id !== commentId && c.parentId !== commentId,
+      );
+      setSongCommentsLocal(songId, comments);
+    },
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: ["songComments", vars.songId] });
+    },
+  });
+}
+
+export function useLikeSongComment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      songId,
+      commentId,
+      userId,
+    }: { songId: string; commentId: string; userId: string }) => {
+      const comments = getSongCommentsLocal(songId).map((c) => {
+        if (c.id !== commentId) return c;
+        const idx = c.likes.indexOf(userId);
+        return {
+          ...c,
+          likes:
+            idx >= 0
+              ? c.likes.filter((id) => id !== userId)
+              : [...c.likes, userId],
+        };
+      });
+      setSongCommentsLocal(songId, comments);
+    },
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: ["songComments", vars.songId] });
+    },
+  });
+}

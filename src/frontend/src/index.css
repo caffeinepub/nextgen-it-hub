@@ -89,6 +89,25 @@
     --doc-category-bg: #1a3a50;
     --doc-category-active: #fb641b;
     --doc-text-secondary: #a0a0a0;
+
+    /* Bill Payment Hub — PhonePe-style Theme */
+    --bill-background: #0a0e27;
+    --bill-surface: #151b3a;
+    --bill-surface-light: #1f2845;
+    --bill-foreground: #ffffff;
+    --bill-secondary-text: #b0b8d4;
+    --bill-card-bg: #1f2845;
+    --bill-primary-gradient: linear-gradient(135deg, #5f259f 0%, #003087 100%);
+    --bill-primary-start: #5f259f;
+    --bill-primary-end: #003087;
+    --bill-accent: #00d4ff;
+    --bill-accent-alt: #00e5cc;
+    --bill-success: #10b981;
+    --bill-warning: #f59e0b;
+    --bill-cashback: #f97316;
+    --bill-border: #2a3250;
+    --bill-input-bg: #0f1428;
+    --bill-input-border: #2a3250;
   }
 
   * {
@@ -351,5 +370,264 @@
   .service-detail-contact-value {
     @apply text-lg;
     color: var(--doc-foreground);
+  }
+
+  /* Bill Payment Hub Utilities */
+  .bill-container {
+    @apply bg-[var(--bill-background)] text-[var(--bill-foreground)];
+  }
+
+  .bill-window-header {
+    @apply bg-[var(--bill-surface)] px-4 py-3 flex items-center justify-between rounded-t-xl border-b;
+    border-color: var(--bill-border);
+  }
+
+  .bill-window-title {
+    @apply text-lg font-bold tracking-tight;
+    background: var(--bill-primary-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .bill-window-controls {
+    @apply flex gap-2;
+  }
+
+  .bill-window-btn {
+    @apply w-8 h-8 rounded-lg flex items-center justify-center transition-all;
+    background-color: var(--bill-surface-light);
+    color: var(--bill-secondary-text);
+  }
+
+  .bill-window-btn:hover {
+    background-color: var(--bill-primary-start);
+    color: var(--bill-foreground);
+  }
+
+  .bill-nav-tabs {
+    @apply flex gap-1 px-4 pt-4 border-b;
+    border-color: var(--bill-border);
+  }
+
+  .bill-nav-tab {
+    @apply px-4 py-2 text-sm font-semibold rounded-t-lg transition-all relative;
+    color: var(--bill-secondary-text);
+    background-color: var(--bill-surface);
+  }
+
+  .bill-nav-tab.active {
+    background-color: var(--bill-primary-start);
+    color: var(--bill-foreground);
+  }
+
+  .bill-nav-tab.active::after {
+    content: "";
+    @apply absolute bottom-0 left-0 right-0 h-1 rounded-t-lg;
+    background: var(--bill-accent);
+  }
+
+  .bill-content {
+    @apply p-4 md:p-6 space-y-6;
+  }
+
+  .bill-section-title {
+    @apply text-xl font-bold mb-4;
+    color: var(--bill-foreground);
+  }
+
+  .bill-service-grid {
+    @apply grid grid-cols-2 md:grid-cols-4 gap-3;
+  }
+
+  .bill-service-card {
+    @apply p-4 rounded-xl text-center transition-all cursor-pointer border;
+    background-color: var(--bill-card-bg);
+    border-color: var(--bill-border);
+  }
+
+  .bill-service-card:hover {
+    background-color: var(--bill-surface-light);
+    border-color: var(--bill-accent);
+    @apply shadow-lg;
+  }
+
+  .bill-service-icon {
+    @apply text-3xl md:text-4xl mb-2;
+  }
+
+  .bill-service-label {
+    @apply text-xs md:text-sm font-semibold;
+    color: var(--bill-secondary-text);
+  }
+
+  .bill-dropdown-label {
+    @apply block text-sm font-semibold mb-2;
+    color: var(--bill-secondary-text);
+  }
+
+  .bill-dropdown {
+    @apply w-full px-4 py-3 rounded-lg border bg-[var(--bill-input-bg)] text-[var(--bill-foreground)];
+    border-color: var(--bill-input-border);
+  }
+
+  .bill-dropdown:focus {
+    @apply outline-none;
+    border-color: var(--bill-accent);
+    box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.1);
+  }
+
+  .bill-plan-card {
+    @apply p-4 rounded-xl border transition-all cursor-pointer;
+    background-color: var(--bill-card-bg);
+    border-color: var(--bill-border);
+  }
+
+  .bill-plan-card:hover {
+    background-color: var(--bill-surface-light);
+    border-color: var(--bill-accent);
+    @apply shadow-lg;
+  }
+
+  .bill-plan-card.selected {
+    background: var(--bill-primary-gradient);
+    border-color: var(--bill-accent);
+  }
+
+  .bill-plan-amount {
+    @apply text-2xl font-bold mb-1;
+    color: var(--bill-accent);
+  }
+
+  .bill-plan-description {
+    @apply text-sm mb-3;
+    color: var(--bill-secondary-text);
+  }
+
+  .bill-plan-badges {
+    @apply flex gap-2 flex-wrap text-xs;
+  }
+
+  .bill-badge {
+    @apply px-2 py-1 rounded-full bg-[var(--bill-surface-light)] text-[var(--bill-secondary-text)];
+  }
+
+  .bill-badge.success {
+    @apply text-[var(--bill-success)];
+    background-color: rgba(0, 200, 100, 0.2);
+  }
+
+  .bill-cashback-badge {
+    @apply absolute top-2 right-2 px-2 py-1 rounded-lg font-bold text-xs;
+    background-color: var(--bill-cashback);
+    color: #ffffff;
+  }
+
+  .bill-wallet-balance {
+    @apply text-4xl font-bold mb-2;
+    color: var(--bill-foreground);
+  }
+
+  .bill-wallet-label {
+    @apply text-sm mb-6;
+    color: var(--bill-secondary-text);
+  }
+
+  .bill-button-primary {
+    @apply w-full px-6 py-3 rounded-xl font-bold text-white transition-all;
+    background: var(--bill-primary-gradient);
+  }
+
+  .bill-button-primary:hover {
+    @apply shadow-lg;
+    filter: brightness(1.1);
+  }
+
+  .bill-button-secondary {
+    @apply w-full px-6 py-3 rounded-xl font-bold border transition-all;
+    background-color: var(--bill-surface);
+    border-color: var(--bill-accent);
+    color: var(--bill-accent);
+  }
+
+  .bill-button-secondary:hover {
+    background-color: var(--bill-accent);
+    color: var(--bill-background);
+  }
+
+  .bill-success-screen {
+    @apply flex flex-col items-center justify-center p-8 text-center space-y-4;
+  }
+
+  .bill-success-checkmark {
+    @apply text-6xl;
+    color: var(--bill-success);
+  }
+
+  .bill-success-title {
+    @apply text-2xl font-bold;
+    color: var(--bill-foreground);
+  }
+
+  .bill-success-text {
+    @apply text-sm;
+    color: var(--bill-secondary-text);
+  }
+
+  .bill-receipt-item {
+    @apply py-3 px-4 rounded-lg border;
+    background-color: var(--bill-surface);
+    border-color: var(--bill-border);
+  }
+
+  .bill-receipt-label {
+    @apply text-xs font-semibold mb-1;
+    color: var(--bill-secondary-text);
+  }
+
+  .bill-receipt-value {
+    @apply text-lg font-bold;
+    color: var(--bill-foreground);
+  }
+
+  .bill-language-toggle {
+    @apply text-xs px-3 py-1 rounded-full font-bold transition-all;
+    background-color: var(--bill-surface-light);
+    color: var(--bill-secondary-text);
+  }
+
+  .bill-language-toggle.active {
+    background: var(--bill-primary-gradient);
+    color: var(--bill-foreground);
+  }
+
+  .bill-provider-logo {
+    @apply text-3xl mb-2 transition-transform;
+  }
+
+  .bill-provider-card:hover .bill-provider-logo {
+    @apply scale-110;
+  }
+
+  .bill-circle-section {
+    @apply bg-[var(--bill-surface)] p-4 rounded-xl mb-6;
+  }
+
+  .bill-plan-grid {
+    @apply grid grid-cols-1 md:grid-cols-3 gap-4;
+  }
+
+  .bill-transaction-list {
+    @apply space-y-3;
+  }
+
+  .bill-transaction-item {
+    @apply flex items-center justify-between p-3 rounded-lg;
+    background-color: var(--bill-surface);
+  }
+
+  .bill-transaction-amount {
+    @apply text-lg font-bold;
+    color: var(--bill-accent);
   }
 }

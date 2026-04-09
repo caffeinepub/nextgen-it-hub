@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
+import BillPaymentHub from "./BillPaymentHub";
 import DigitalToolsTab from "./DigitalToolsTab";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -1957,12 +1958,153 @@ export function SpecialServicesTab() {
   );
 }
 
+// ─── Bill Hub Landing Card ─────────────────────────────────────────────────────
+
+function BillHubLanding({ onOpen }: { onOpen: () => void }) {
+  return (
+    <div className="flex flex-col items-center justify-center py-10">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35 }}
+        className="relative overflow-hidden rounded-3xl w-full max-w-2xl text-center"
+        style={{
+          background: "linear-gradient(135deg, #5f259f 0%, #003087 100%)",
+          boxShadow: "0 12px 48px rgba(95,37,159,0.5)",
+        }}
+      >
+        {/* Decorative orb */}
+        <div
+          className="absolute -top-16 -right-16 w-56 h-56 rounded-full opacity-20 pointer-events-none"
+          style={{
+            background: "radial-gradient(circle, #00d4ff 0%, transparent 70%)",
+          }}
+          aria-hidden
+        />
+        <div
+          className="absolute -bottom-12 -left-12 w-44 h-44 rounded-full opacity-15 pointer-events-none"
+          style={{
+            background: "radial-gradient(circle, #ffffff 0%, transparent 70%)",
+          }}
+          aria-hidden
+        />
+
+        <div className="relative z-10 p-10">
+          <div className="text-7xl mb-5">💳</div>
+          <h2 className="font-black text-3xl text-white mb-3">
+            All in One Bill Payment Hub
+          </h2>
+          <p
+            className="text-base font-medium mb-2"
+            style={{ color: "rgba(255,255,255,0.75)" }}
+          >
+            Mobile Recharge • DTH • WiFi • Electricity Bills
+          </p>
+          <p
+            className="text-sm mb-8 max-w-md mx-auto"
+            style={{ color: "rgba(255,255,255,0.55)" }}
+          >
+            Pay all your bills in one place. Get instant cashback with every
+            transaction. Promo codes available!
+          </p>
+
+          {/* Feature tags */}
+          <div className="flex flex-wrap justify-center gap-2 mb-8">
+            {[
+              "📱 Mobile",
+              "📡 DTH",
+              "🌐 WiFi",
+              "⚡ Electricity",
+              "🎁 Cashback",
+            ].map((tag) => (
+              <span
+                key={tag}
+                className="px-3 py-1.5 rounded-full text-xs font-bold"
+                style={{
+                  background: "rgba(255,255,255,0.15)",
+                  color: "#fff",
+                  border: "1px solid rgba(255,255,255,0.2)",
+                }}
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpen}
+            className="px-10 py-4 rounded-2xl text-base font-black text-white transition-all hover:-translate-y-1"
+            style={{
+              background:
+                "linear-gradient(135deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.1) 100%)",
+              border: "2px solid rgba(255,255,255,0.4)",
+              boxShadow: "0 4px 20px rgba(0,212,255,0.3)",
+            }}
+            data-ocid="billhub.open.button"
+          >
+            🚀 Open Bill Hub
+          </button>
+
+          <p
+            className="text-xs mt-4"
+            style={{ color: "rgba(255,255,255,0.4)" }}
+          >
+            ⚡ Demo / Simulation Mode — Safe to explore
+          </p>
+        </div>
+      </motion.div>
+
+      {/* Info cards row */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 w-full max-w-2xl">
+        {[
+          {
+            icon: "🎁",
+            title: "Promo Codes",
+            sub: "RECHARGE10 · SAVE20 · CASHBACK15",
+          },
+          {
+            icon: "💰",
+            title: "Instant Cashback",
+            sub: "Every recharge earns wallet cashback",
+          },
+          {
+            icon: "🔒",
+            title: "Secure Wallet",
+            sub: "RBI-guideline backed demo wallet",
+          },
+        ].map((item) => (
+          <div
+            key={item.title}
+            className="flex items-center gap-3 p-4 rounded-xl"
+            style={{
+              background: "rgba(255,255,255,0.05)",
+              border: "1px solid rgba(95,37,159,0.3)",
+            }}
+          >
+            <span className="text-2xl">{item.icon}</span>
+            <div>
+              <p className="text-sm font-bold" style={{ color: "#ECF0F1" }}>
+                {item.title}
+              </p>
+              <p className="text-xs" style={{ color: "rgba(255,255,255,0.5)" }}>
+                {item.sub}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // ─── Main DocumentHub Component ───────────────────────────────────────────────
 
-type DocTab = "govt" | "forms" | "tools" | "admitcard" | "special";
+type DocTab = "govt" | "forms" | "tools" | "admitcard" | "special" | "billhub";
 
 export default function DocumentHub() {
   const [activeTab, setActiveTab] = useState<DocTab>("govt");
+  const [showBillHub, setShowBillHub] = useState(false);
 
   const docsHeroTitle =
     (typeof window !== "undefined" &&
@@ -1979,6 +2121,7 @@ export default function DocumentHub() {
     { id: "tools", label: "Digital Tools", icon: "🛠️" },
     { id: "admitcard", label: "Admit Card", icon: "🎓" },
     { id: "special", label: "Special Services", icon: "⭐" },
+    { id: "billhub", label: "Bill Payment Hub", icon: "💳" },
   ];
 
   return (
@@ -2079,9 +2222,15 @@ export default function DocumentHub() {
             )}
             {activeTab === "admitcard" && <AdmitCardTab />}
             {activeTab === "special" && <SpecialServicesTab />}
+            {activeTab === "billhub" && (
+              <BillHubLanding onOpen={() => setShowBillHub(true)} />
+            )}
           </motion.div>
         </AnimatePresence>
       </div>
+
+      {/* Floating Bill Payment Hub window */}
+      {showBillHub && <BillPaymentHub onClose={() => setShowBillHub(false)} />}
     </section>
   );
 }

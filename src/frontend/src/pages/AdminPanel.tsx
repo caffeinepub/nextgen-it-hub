@@ -29,9 +29,12 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import {
   Briefcase,
+  CheckCircle2,
   Clapperboard,
+  Copy,
   CreditCard,
   Eye,
+  EyeOff,
   FileText,
   Globe,
   Key,
@@ -57,6 +60,7 @@ import {
   Trash2,
   Truck,
   User,
+  Users,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -88,6 +92,7 @@ import {
   useUpdateProduct,
   useUpdateSong,
 } from "../hooks/useQueries";
+import { useUserRegistrations, useVerifyUser } from "../hooks/useUserAuth";
 import {
   DocumentCategory,
   JobSector,
@@ -102,6 +107,11 @@ import type {
   SiteSettings,
   Song,
 } from "../types/appTypes";
+import type {
+  BillPaymentPromo,
+  UserRegistrationData,
+} from "../types/userTypes";
+import { DEFAULT_BILL_PROMOS } from "../utils/billPaymentData";
 import { formatDeadlineRelative, formatRupees } from "../utils/formatters";
 import type {
   AppSettings,
@@ -109,11 +119,18 @@ import type {
   ContactSubmission,
   Order,
   PromoCode,
+  ZubeenAchievement,
+  ZubeenBook,
+  ZubeenPhoto,
 } from "../utils/localData";
 import {
   OrderStatus,
   addContactSubmission as _addContactSubmission,
+  addBillHubPromo,
+  deleteBillHubPromo,
   deleteContactSubmission,
+  getAllUserRegistrationsLocal,
+  getBillHubPromos,
   getContactAboutParagraph,
   getContactAdminPhoto,
   getContactCertificates,
@@ -121,13 +138,21 @@ import {
   getContactMapsEmbed,
   getContactSocialLinks,
   getContactSubmissions,
+  getZubeenAchievements,
+  getZubeenBooks,
+  getZubeenPhotos,
   markContactSubmissionRead,
+  saveBillHubPromos,
+  saveZubeenAchievements,
+  saveZubeenBooks,
+  saveZubeenPhotos,
   setContactAboutParagraph,
   setContactAdminPhoto,
   setContactCertificates,
   setContactHeroParagraph,
   setContactMapsEmbed,
   setContactSocialLinks,
+  updateUserRegistrationLocal,
 } from "../utils/localData";
 
 const ADMIN_USER = "admin";
@@ -7040,6 +7065,1706 @@ function ContactSubmissionsTab() {
   );
 }
 
+// ---- Users Tab ----
+function UsersTab() {
+  const { data: registrations, refetch } = useUserRegistrations();
+  const verifyUser = useVerifyUser();
+  const [filter, setFilter] = useState<"all" | "pending" | "verified">(
+    "pending",
+  );
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [credForm, setCredForm] = useState<{
+    userId: string;
+    password: string;
+  }>({ userId: "", password: "" });
+  const [revealPass, setRevealPass] = useState<Record<string, boolean>>({});
+
+  const allUsers = registrations ?? getAllUserRegistrationsLocal();
+  const filtered = allUsers.filter((u) =>
+    filter === "all" ? true : u.status === filter,
+  );
+
+  function genUserId(): string {
+    const count = (allUsers.length + 1).toString().padStart(3, "0");
+    return `NEXTGEN${count}`;
+  }
+  function genPassword(): string {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let pw = "NGP@";
+    for (let i = 0; i < 5; i++)
+      pw += chars[Math.floor(Math.random() * chars.length)];
+    return pw;
+  }
+
+  function startApprove(user: UserRegistrationData) {
+    setApprovingId(user.userId);
+    setCredForm({ userId: genUserId(), password: genPassword() });
+  }
+
+  async function handleApprove(userId: string) {
+    if (!credForm.userId.trim() || !credForm.password.trim()) {
+      toast.error("User ID and Password are required.");
+      return;
+    }
+    try {
+      await verifyUser.mutateAsync({
+        userId,
+        adminUserId: credForm.userId.trim(),
+        adminPassword: credForm.password.trim(),
+      });
+      toast.success(`✅ User verified! ID: ${credForm.userId}`);
+      setApprovingId(null);
+      refetch();
+    } catch {
+      updateUserRegistrationLocal(userId, {
+        status: "verified",
+        adminUserId: credForm.userId.trim(),
+        adminPassword: credForm.password.trim(),
+      });
+      toast.success(`✅ User verified (local)! ID: ${credForm.userId}`);
+      setApprovingId(null);
+      refetch();
+    }
+  }
+
+  const FILTER_TABS: {
+    id: "all" | "pending" | "verified";
+    label: string;
+    color: string;
+  }[] = [
+    { id: "pending", label: "⏳ Pending", color: "#F59E0B" },
+    { id: "verified", label: "✅ Verified", color: "#10B981" },
+    { id: "all", label: "📋 All", color: "#6366F1" },
+  ];
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-5">
+        <div>
+          <h3 className="font-bold text-lg" style={{ color: "#0B1F2E" }}>
+            👥 User Management / उपयोगकर्ता
+          </h3>
+          <p className="text-xs mt-0.5" style={{ color: "#8BA5BB" }}>
+            Admin-verified credentials only. Review &amp; approve registrations.
+          </p>
+        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => refetch()}
+          className="gap-1.5"
+        >
+          <RefreshCw size={13} /> Refresh
+        </Button>
+      </div>
+
+      <div className="flex gap-2 mb-5 flex-wrap">
+        {FILTER_TABS.map((ft) => (
+          <button
+            key={ft.id}
+            type="button"
+            onClick={() => setFilter(ft.id)}
+            className="px-4 py-1.5 rounded-full text-sm font-medium transition-all border"
+            style={{
+              background: filter === ft.id ? ft.color : "transparent",
+              color: filter === ft.id ? "#fff" : ft.color,
+              borderColor: ft.color,
+            }}
+          >
+            {ft.label} (
+            {
+              allUsers.filter((u) =>
+                ft.id === "all" ? true : u.status === ft.id,
+              ).length
+            }
+            )
+          </button>
+        ))}
+      </div>
+
+      {filtered.length === 0 ? (
+        <div
+          data-ocid="admin.users.empty_state"
+          className="rounded-xl py-16 text-center"
+          style={{ background: "#F7F9FC", border: "1px dashed #CBD5E1" }}
+        >
+          <Users
+            size={36}
+            className="mx-auto mb-3"
+            style={{ color: "#CBD5E1" }}
+          />
+          <p className="font-medium" style={{ color: "#8BA5BB" }}>
+            कोई पंजीकरण नहीं / No registrations yet
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {filtered.map((user) => (
+            <div
+              key={user.userId}
+              data-ocid={`admin.users.card.${user.userId}`}
+              className="rounded-xl p-5 border"
+              style={{
+                background:
+                  user.status === "verified"
+                    ? "rgba(16,185,129,0.04)"
+                    : "#FFFBF0",
+                borderColor:
+                  user.status === "verified"
+                    ? "rgba(16,185,129,0.25)"
+                    : "rgba(245,158,11,0.3)",
+              }}
+            >
+              <div className="flex items-start justify-between flex-wrap gap-3 mb-3">
+                <div className="flex items-center gap-2">
+                  <div
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold"
+                    style={{
+                      background:
+                        user.status === "verified"
+                          ? "rgba(16,185,129,0.15)"
+                          : "rgba(245,158,11,0.15)",
+                      color: user.status === "verified" ? "#10B981" : "#F59E0B",
+                    }}
+                  >
+                    {user.name.charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                    <p
+                      className="font-semibold text-sm"
+                      style={{ color: "#0B1F2E" }}
+                    >
+                      {user.name}
+                    </p>
+                    <p className="text-xs" style={{ color: "#8BA5BB" }}>
+                      {new Date(user.createdAt).toLocaleDateString("en-IN")}
+                    </p>
+                  </div>
+                </div>
+                <Badge
+                  style={{
+                    background:
+                      user.status === "verified"
+                        ? "rgba(16,185,129,0.12)"
+                        : "rgba(245,158,11,0.12)",
+                    color: user.status === "verified" ? "#10B981" : "#F59E0B",
+                    border: "none",
+                  }}
+                >
+                  {user.status === "verified" ? "✅ Verified" : "⏳ Pending"}
+                </Badge>
+              </div>
+
+              <div
+                className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1.5 mb-4 text-xs"
+                style={{ color: "#5B6776" }}
+              >
+                {[
+                  { label: "📱 Mobile", value: user.phone },
+                  { label: "💬 WhatsApp", value: user.whatsapp },
+                  { label: "📧 Email", value: user.email },
+                  { label: "📍 District", value: user.district },
+                  { label: "🗺️ State", value: user.state },
+                  { label: "📮 PIN", value: user.pincode },
+                  { label: "🏠 C/O", value: user.careOf },
+                  { label: "🏘️ Address", value: user.address || "—" },
+                ].map((item) => (
+                  <div key={item.label}>
+                    <span style={{ color: "#8BA5BB" }}>{item.label}: </span>
+                    <span className="font-medium" style={{ color: "#0B1F2E" }}>
+                      {item.value || "—"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {user.status === "verified" && (
+                <div
+                  className="rounded-lg p-3 mb-3 flex flex-wrap gap-3 items-center"
+                  style={{
+                    background: "rgba(16,185,129,0.08)",
+                    border: "1px solid rgba(16,185,129,0.2)",
+                  }}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className="text-xs font-medium"
+                      style={{ color: "#8BA5BB" }}
+                    >
+                      User ID:
+                    </span>
+                    <code
+                      className="text-xs font-bold px-2 py-0.5 rounded"
+                      style={{
+                        background: "rgba(16,185,129,0.15)",
+                        color: "#10B981",
+                      }}
+                    >
+                      {user.adminUserId}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(user.adminUserId);
+                        toast.success("User ID copied!");
+                      }}
+                      className="p-1 rounded"
+                      aria-label="Copy User ID"
+                    >
+                      <Copy size={12} style={{ color: "#10B981" }} />
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className="text-xs font-medium"
+                      style={{ color: "#8BA5BB" }}
+                    >
+                      Password:
+                    </span>
+                    <code
+                      className="text-xs font-bold px-2 py-0.5 rounded"
+                      style={{
+                        background: "rgba(16,185,129,0.15)",
+                        color: "#10B981",
+                      }}
+                    >
+                      {revealPass[user.userId]
+                        ? user.adminPassword
+                        : "••••••••"}
+                    </code>
+                    <button
+                      type="button"
+                      aria-label="Toggle password visibility"
+                      onClick={() =>
+                        setRevealPass((r) => ({
+                          ...r,
+                          [user.userId]: !r[user.userId],
+                        }))
+                      }
+                      className="p-1 rounded"
+                    >
+                      {revealPass[user.userId] ? (
+                        <EyeOff size={12} style={{ color: "#8BA5BB" }} />
+                      ) : (
+                        <Eye size={12} style={{ color: "#8BA5BB" }} />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(user.adminPassword);
+                        toast.success("Password copied!");
+                      }}
+                      className="p-1 rounded"
+                      aria-label="Copy password"
+                    >
+                      <Copy size={12} style={{ color: "#10B981" }} />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {user.status === "pending" && approvingId === user.userId ? (
+                <div
+                  className="rounded-lg p-4 space-y-3"
+                  style={{
+                    background: "rgba(99,102,241,0.06)",
+                    border: "1px solid rgba(99,102,241,0.2)",
+                  }}
+                >
+                  <p
+                    className="text-xs font-semibold"
+                    style={{ color: "#6366F1" }}
+                  >
+                    🔐 Set Credentials / क्रेडेंशियल सेट करें
+                  </p>
+                  <div className="flex gap-2 flex-wrap">
+                    <div className="flex-1 min-w-[140px]">
+                      <Label
+                        className="text-xs mb-1 block"
+                        style={{ color: "#5B6776" }}
+                      >
+                        User ID
+                      </Label>
+                      <Input
+                        data-ocid="admin.users.cred.userid.input"
+                        value={credForm.userId}
+                        onChange={(e) =>
+                          setCredForm((f) => ({
+                            ...f,
+                            userId: e.target.value.toUpperCase(),
+                          }))
+                        }
+                        placeholder="NEXTGEN001"
+                        className="h-8 text-xs"
+                        style={{ borderColor: "rgba(99,102,241,0.3)" }}
+                      />
+                    </div>
+                    <div className="flex-1 min-w-[140px]">
+                      <Label
+                        className="text-xs mb-1 block"
+                        style={{ color: "#5B6776" }}
+                      >
+                        Password
+                      </Label>
+                      <Input
+                        data-ocid="admin.users.cred.password.input"
+                        value={credForm.password}
+                        onChange={(e) =>
+                          setCredForm((f) => ({
+                            ...f,
+                            password: e.target.value,
+                          }))
+                        }
+                        placeholder="NGP@XXXXX"
+                        className="h-8 text-xs"
+                        style={{ borderColor: "rgba(99,102,241,0.3)" }}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      data-ocid="admin.users.cred.generate.button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setCredForm({
+                          userId: genUserId(),
+                          password: genPassword(),
+                        })
+                      }
+                      className="gap-1.5 h-8 text-xs"
+                      style={{
+                        borderColor: "rgba(99,102,241,0.3)",
+                        color: "#6366F1",
+                      }}
+                    >
+                      <RefreshCw size={11} /> Generate Random
+                    </Button>
+                    <Button
+                      data-ocid="admin.users.cred.approve.button"
+                      size="sm"
+                      onClick={() => handleApprove(user.userId)}
+                      disabled={verifyUser.isPending}
+                      className="gap-1.5 h-8 text-xs"
+                      style={{ background: "#6366F1", color: "#fff" }}
+                    >
+                      {verifyUser.isPending ? (
+                        <Loader2 size={11} className="animate-spin" />
+                      ) : (
+                        <CheckCircle2 size={11} />
+                      )}
+                      Save &amp; Approve
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setApprovingId(null)}
+                      className="h-8 text-xs"
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              ) : user.status === "pending" ? (
+                <Button
+                  data-ocid={`admin.users.verify.button.${user.userId}`}
+                  size="sm"
+                  onClick={() => startApprove(user)}
+                  className="gap-1.5"
+                  style={{ background: "#F59E0B", color: "#fff" }}
+                >
+                  <Shield size={13} /> Verify &amp; Set Credentials
+                </Button>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---- Bill Hub Settings Tab ----
+function BillHubTab() {
+  const [promos, setPromos] = useState<BillPaymentPromo[]>(() =>
+    getBillHubPromos(),
+  );
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [editingCode, setEditingCode] = useState<string | null>(null);
+  const [form, setForm] = useState<BillPaymentPromo>({
+    code: "",
+    type: "percentage",
+    value: 10,
+    minAmount: 0,
+    maxUses: 0,
+    usedCount: 0,
+    expiryDate: "2027-12-31",
+    isActive: true,
+  });
+
+  const [txStats] = useState(() => {
+    try {
+      const txRaw = localStorage.getItem("billHubTransactions");
+      const txs = txRaw
+        ? (JSON.parse(txRaw) as Array<{ amount?: number; billType?: string }>)
+        : [];
+      const total = txs.length;
+      const revenue = txs.reduce((s, t) => s + (t.amount ?? 0), 0);
+      const typeCount: Record<string, number> = {};
+      for (const t of txs) {
+        if (t.billType)
+          typeCount[t.billType] = (typeCount[t.billType] ?? 0) + 1;
+      }
+      const popular =
+        Object.entries(typeCount).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "—";
+      return { total, revenue, popular };
+    } catch {
+      return { total: 0, revenue: 0, popular: "—" };
+    }
+  });
+
+  const SERVICE_SUMMARY = [
+    {
+      label: "📱 Mobile",
+      providers:
+        "Airtel (15 plans), Jio (15 plans), Vi (10 plans), BSNL (10 plans), IDEA (10 plans)",
+    },
+    {
+      label: "📡 DTH",
+      providers: "Dish TV, Tata Play, Sun Direct, Videocon d2h",
+    },
+    {
+      label: "🌐 WiFi",
+      providers: "Airtel Xstream, Jio Fiber, ACT, BSNL, Excitel, Hathway",
+    },
+  ];
+
+  function openAdd() {
+    setEditingCode(null);
+    setForm({
+      code: "",
+      type: "percentage",
+      value: 10,
+      minAmount: 0,
+      maxUses: 0,
+      usedCount: 0,
+      expiryDate: "2027-12-31",
+      isActive: true,
+    });
+    setShowAddForm(true);
+  }
+  function openEdit(p: BillPaymentPromo) {
+    setEditingCode(p.code);
+    setForm({ ...p });
+    setShowAddForm(true);
+  }
+  function handleSave() {
+    if (!form.code.trim()) {
+      toast.error("Promo code is required.");
+      return;
+    }
+    const updated = editingCode
+      ? promos.map((p) =>
+          p.code === editingCode
+            ? { ...form, code: form.code.toUpperCase() }
+            : p,
+        )
+      : [
+          ...promos.filter(
+            (p) => p.code.toUpperCase() !== form.code.toUpperCase(),
+          ),
+          { ...form, code: form.code.toUpperCase() },
+        ];
+    saveBillHubPromos(updated);
+    setPromos(updated);
+    setShowAddForm(false);
+    toast.success(editingCode ? "Promo updated!" : "Promo added!");
+  }
+  function handleDelete(code: string) {
+    const updated = promos.filter((p) => p.code !== code);
+    saveBillHubPromos(updated);
+    setPromos(updated);
+    toast.success("Promo deleted.");
+  }
+  function toggleActive(code: string) {
+    const updated = promos.map((p) =>
+      p.code === code ? { ...p, isActive: !p.isActive } : p,
+    );
+    saveBillHubPromos(updated);
+    setPromos(updated);
+  }
+  function resetDefaults() {
+    saveBillHubPromos(DEFAULT_BILL_PROMOS);
+    setPromos(DEFAULT_BILL_PROMOS);
+    toast.success("Reset to default promos!");
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-5">
+        <div>
+          <h3 className="font-bold text-lg" style={{ color: "#0B1F2E" }}>
+            💳 Bill Hub Settings
+          </h3>
+          <p className="text-xs mt-0.5" style={{ color: "#8BA5BB" }}>
+            Manage promo codes, view service providers and transaction analytics
+          </p>
+        </div>
+      </div>
+
+      {/* Analytics */}
+      <div className="grid grid-cols-3 gap-3 mb-6">
+        {[
+          {
+            label: "Total Transactions",
+            value: txStats.total,
+            color: "#6366F1",
+            icon: "📊",
+          },
+          {
+            label: "Total Revenue",
+            value: `₹${txStats.revenue.toLocaleString("en-IN")}`,
+            color: "#10B981",
+            icon: "💰",
+          },
+          {
+            label: "Popular Service",
+            value: txStats.popular,
+            color: "#F59E0B",
+            icon: "⭐",
+          },
+        ].map((s) => (
+          <div
+            key={s.label}
+            className="rounded-xl p-4 border"
+            style={{ background: `${s.color}08`, borderColor: `${s.color}25` }}
+          >
+            <div className="text-xl mb-1">{s.icon}</div>
+            <div className="font-bold text-base" style={{ color: s.color }}>
+              {s.value}
+            </div>
+            <div className="text-xs mt-0.5" style={{ color: "#8BA5BB" }}>
+              {s.label}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Promo Codes */}
+      <div
+        className="rounded-xl p-5 mb-5"
+        style={{ background: "#F7F9FC", border: "1px solid #E6ECF2" }}
+      >
+        <div className="flex items-center justify-between mb-4">
+          <h4 className="font-semibold text-sm" style={{ color: "#0B1F2E" }}>
+            🏷️ Bill Payment Promo Codes
+          </h4>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={resetDefaults}
+              className="gap-1.5 h-8 text-xs"
+            >
+              <RefreshCw size={11} /> Reset Defaults
+            </Button>
+            <Button
+              data-ocid="admin.billhub.promo.add.button"
+              size="sm"
+              onClick={openAdd}
+              className="gap-1.5 h-8 text-xs"
+              style={{ background: "#6366F1", color: "#fff" }}
+            >
+              <Plus size={11} /> Add Promo
+            </Button>
+          </div>
+        </div>
+
+        {showAddForm && (
+          <div
+            className="rounded-xl p-4 mb-4 space-y-3"
+            style={{
+              background: "#fff",
+              border: "1px solid rgba(99,102,241,0.2)",
+            }}
+            data-ocid="admin.billhub.promo.form"
+          >
+            <p className="text-xs font-semibold" style={{ color: "#6366F1" }}>
+              {editingCode ? "✏️ Edit Promo" : "➕ New Promo Code"}
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label
+                  className="text-xs mb-1 block"
+                  style={{ color: "#5B6776" }}
+                >
+                  Code *
+                </Label>
+                <Input
+                  data-ocid="admin.billhub.promo.code.input"
+                  value={form.code}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      code: e.target.value.toUpperCase(),
+                    }))
+                  }
+                  placeholder="SAVE20"
+                  className="h-8 text-xs"
+                />
+              </div>
+              <div>
+                <Label
+                  className="text-xs mb-1 block"
+                  style={{ color: "#5B6776" }}
+                >
+                  Type
+                </Label>
+                <Select
+                  value={form.type}
+                  onValueChange={(v) =>
+                    setForm((f) => ({
+                      ...f,
+                      type: v as "percentage" | "fixed",
+                    }))
+                  }
+                >
+                  <SelectTrigger
+                    className="h-8 text-xs"
+                    data-ocid="admin.billhub.promo.type.select"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="percentage">Percentage (%)</SelectItem>
+                    <SelectItem value="fixed">Fixed (₹)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label
+                  className="text-xs mb-1 block"
+                  style={{ color: "#5B6776" }}
+                >
+                  Value ({form.type === "percentage" ? "%" : "₹"})
+                </Label>
+                <Input
+                  type="number"
+                  value={form.value}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, value: Number(e.target.value) }))
+                  }
+                  className="h-8 text-xs"
+                />
+              </div>
+              <div>
+                <Label
+                  className="text-xs mb-1 block"
+                  style={{ color: "#5B6776" }}
+                >
+                  Min Amount (₹)
+                </Label>
+                <Input
+                  type="number"
+                  value={form.minAmount}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      minAmount: Number(e.target.value),
+                    }))
+                  }
+                  className="h-8 text-xs"
+                />
+              </div>
+              <div>
+                <Label
+                  className="text-xs mb-1 block"
+                  style={{ color: "#5B6776" }}
+                >
+                  Max Uses (0 = unlimited)
+                </Label>
+                <Input
+                  type="number"
+                  value={form.maxUses}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, maxUses: Number(e.target.value) }))
+                  }
+                  className="h-8 text-xs"
+                />
+              </div>
+              <div>
+                <Label
+                  className="text-xs mb-1 block"
+                  style={{ color: "#5B6776" }}
+                >
+                  Expiry Date
+                </Label>
+                <Input
+                  type="date"
+                  value={form.expiryDate}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, expiryDate: e.target.value }))
+                  }
+                  className="h-8 text-xs"
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Switch
+                checked={form.isActive}
+                onCheckedChange={(v) => setForm((f) => ({ ...f, isActive: v }))}
+              />
+              <span className="text-xs" style={{ color: "#5B6776" }}>
+                Active
+              </span>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                data-ocid="admin.billhub.promo.save.button"
+                size="sm"
+                onClick={handleSave}
+                className="gap-1.5 h-8 text-xs"
+                style={{ background: "#6366F1", color: "#fff" }}
+              >
+                <Save size={11} /> {editingCode ? "Update" : "Add"} Promo
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setShowAddForm(false)}
+                className="h-8 text-xs"
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <div className="space-y-2" data-ocid="admin.billhub.promo.list">
+          {promos.map((p) => (
+            <div
+              key={p.code}
+              className="rounded-lg px-4 py-3 flex items-center justify-between gap-3 flex-wrap"
+              style={{
+                background: p.isActive
+                  ? "rgba(99,102,241,0.04)"
+                  : "rgba(0,0,0,0.03)",
+                border: `1px solid ${p.isActive ? "rgba(99,102,241,0.2)" : "#E6ECF2"}`,
+              }}
+            >
+              <div className="flex items-center gap-3">
+                <code
+                  className="text-sm font-bold px-2 py-0.5 rounded"
+                  style={{
+                    background: p.isActive
+                      ? "rgba(99,102,241,0.12)"
+                      : "#F0F0F0",
+                    color: p.isActive ? "#6366F1" : "#8BA5BB",
+                  }}
+                >
+                  {p.code}
+                </code>
+                <span
+                  className="text-xs font-semibold"
+                  style={{ color: "#0B1F2E" }}
+                >
+                  {p.type === "percentage"
+                    ? `${p.value}% off`
+                    : `₹${p.value} off`}
+                </span>
+                <span className="text-xs" style={{ color: "#8BA5BB" }}>
+                  {p.minAmount > 0 ? `Min ₹${p.minAmount}` : "No min"} ·{" "}
+                  {p.maxUses > 0
+                    ? `${p.usedCount}/${p.maxUses} used`
+                    : "Unlimited"}{" "}
+                  · Expires {p.expiryDate}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Switch
+                  checked={p.isActive}
+                  onCheckedChange={() => toggleActive(p.code)}
+                  aria-label={`Toggle ${p.code}`}
+                />
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => openEdit(p)}
+                  className="h-7 w-7 p-0"
+                  aria-label={`Edit ${p.code}`}
+                >
+                  <Pencil size={12} style={{ color: "#6366F1" }} />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => handleDelete(p.code)}
+                  className="h-7 w-7 p-0"
+                  aria-label={`Delete ${p.code}`}
+                >
+                  <Trash2 size={12} style={{ color: "#EF4444" }} />
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Service Providers */}
+      <div
+        className="rounded-xl p-5 mb-5"
+        style={{ background: "#F7F9FC", border: "1px solid #E6ECF2" }}
+      >
+        <h4 className="font-semibold text-sm mb-3" style={{ color: "#0B1F2E" }}>
+          📡 Service Providers
+        </h4>
+        <div className="space-y-2">
+          {SERVICE_SUMMARY.map((s) => (
+            <div key={s.label} className="flex gap-3 text-sm">
+              <span
+                className="font-medium w-20 flex-shrink-0"
+                style={{ color: "#0B1F2E" }}
+              >
+                {s.label}
+              </span>
+              <span style={{ color: "#5B6776" }}>{s.providers}</span>
+            </div>
+          ))}
+        </div>
+        <p className="text-xs mt-3 italic" style={{ color: "#8BA5BB" }}>
+          ℹ️ Plans are pre-configured. Contact developer to update plans.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ---- Zubeen Content Tab ----
+function ZubeenContentTab() {
+  const [subTab, setSubTab] = useState<"books" | "photos" | "achievements">(
+    "books",
+  );
+
+  // --- Books State ---
+  const [books, setBooks] = useState<ZubeenBook[]>(() => getZubeenBooks());
+  const [bookDialogOpen, setBookDialogOpen] = useState(false);
+  const [editingBook, setEditingBook] = useState<ZubeenBook | null>(null);
+  const [bookForm, setBookForm] = useState<Omit<ZubeenBook, "id">>({
+    title: "",
+    author: "",
+    priceBuy: "",
+    priceRent: "",
+    buyLink: "",
+    rentLink: "",
+    coverImageUrl: "",
+  });
+
+  const openAddBook = () => {
+    setEditingBook(null);
+    setBookForm({
+      title: "",
+      author: "",
+      priceBuy: "",
+      priceRent: "",
+      buyLink: "",
+      rentLink: "",
+      coverImageUrl: "",
+    });
+    setBookDialogOpen(true);
+  };
+
+  const openEditBook = (book: ZubeenBook) => {
+    setEditingBook(book);
+    setBookForm({
+      title: book.title,
+      author: book.author,
+      priceBuy: book.priceBuy,
+      priceRent: book.priceRent,
+      buyLink: book.buyLink,
+      rentLink: book.rentLink,
+      coverImageUrl: book.coverImageUrl,
+    });
+    setBookDialogOpen(true);
+  };
+
+  const handleSaveBook = () => {
+    if (!bookForm.title.trim()) {
+      toast.error("Book title is required.");
+      return;
+    }
+    const newBook: ZubeenBook = {
+      id: editingBook?.id ?? `zb_${Date.now()}`,
+      ...bookForm,
+    };
+    const updated = editingBook
+      ? books.map((b) => (b.id === editingBook.id ? newBook : b))
+      : [...books, newBook];
+    setBooks(updated);
+    saveZubeenBooks(updated);
+    toast.success(editingBook ? "Book updated!" : "Book added!");
+    setBookDialogOpen(false);
+  };
+
+  const handleDeleteBook = (id: string) => {
+    const updated = books.filter((b) => b.id !== id);
+    setBooks(updated);
+    saveZubeenBooks(updated);
+    toast.success("Book deleted.");
+  };
+
+  // --- Photos State ---
+  const [photos, setPhotos] = useState<ZubeenPhoto[]>(() => getZubeenPhotos());
+  const [newPhotoUrl, setNewPhotoUrl] = useState("");
+  const [newPhotoCaption, setNewPhotoCaption] = useState("");
+
+  const handleAddPhoto = () => {
+    if (!newPhotoUrl.trim()) {
+      toast.error("Photo URL is required.");
+      return;
+    }
+    const newPhoto: ZubeenPhoto = {
+      id: `zp_${Date.now()}`,
+      url: newPhotoUrl.trim(),
+      caption: newPhotoCaption.trim(),
+    };
+    const updated = [...photos, newPhoto];
+    setPhotos(updated);
+    saveZubeenPhotos(updated);
+    setNewPhotoUrl("");
+    setNewPhotoCaption("");
+    toast.success("Photo added!");
+  };
+
+  const handleDeletePhoto = (id: string) => {
+    const updated = photos.filter((p) => p.id !== id);
+    setPhotos(updated);
+    saveZubeenPhotos(updated);
+    toast.success("Photo deleted.");
+  };
+
+  // --- Achievements State ---
+  const [achievements, setAchievements] = useState<ZubeenAchievement[]>(() =>
+    getZubeenAchievements(),
+  );
+  const [achDialogOpen, setAchDialogOpen] = useState(false);
+  const [editingAch, setEditingAch] = useState<ZubeenAchievement | null>(null);
+  const [achForm, setAchForm] = useState<Omit<ZubeenAchievement, "id">>({
+    title: "",
+    description: "",
+    year: new Date().getFullYear().toString(),
+    category: "Award",
+  });
+
+  const openAddAch = () => {
+    setEditingAch(null);
+    setAchForm({
+      title: "",
+      description: "",
+      year: new Date().getFullYear().toString(),
+      category: "Award",
+    });
+    setAchDialogOpen(true);
+  };
+
+  const openEditAch = (ach: ZubeenAchievement) => {
+    setEditingAch(ach);
+    setAchForm({
+      title: ach.title,
+      description: ach.description,
+      year: ach.year,
+      category: ach.category,
+    });
+    setAchDialogOpen(true);
+  };
+
+  const handleSaveAch = () => {
+    if (!achForm.title.trim()) {
+      toast.error("Achievement title is required.");
+      return;
+    }
+    const newAch: ZubeenAchievement = {
+      id: editingAch?.id ?? `za_${Date.now()}`,
+      ...achForm,
+    };
+    const updated = editingAch
+      ? achievements.map((a) => (a.id === editingAch.id ? newAch : a))
+      : [...achievements, newAch];
+    setAchievements(updated);
+    saveZubeenAchievements(updated);
+    toast.success(editingAch ? "Achievement updated!" : "Achievement added!");
+    setAchDialogOpen(false);
+  };
+
+  const handleDeleteAch = (id: string) => {
+    const updated = achievements.filter((a) => a.id !== id);
+    setAchievements(updated);
+    saveZubeenAchievements(updated);
+    toast.success("Achievement deleted.");
+  };
+
+  const SUBTAB_STYLE = (active: boolean, color: string) => ({
+    background: active ? `${color}20` : "transparent",
+    color: active ? color : "#5B6776",
+    border: active ? `1px solid ${color}40` : "1px solid transparent",
+  });
+
+  return (
+    <div>
+      <div className="mb-5">
+        <h3 className="font-bold text-lg" style={{ color: "#0B1F2E" }}>
+          🎵 Zubeen Content
+        </h3>
+        <p className="text-sm" style={{ color: "#8BA5BB" }}>
+          Manage Books, Photo Gallery, and Prizes &amp; Achievements for the
+          Zubeen Culture Factory
+        </p>
+      </div>
+
+      {/* Sub-tab navigation */}
+      <div
+        className="flex items-center gap-1 p-1 rounded-xl mb-6 w-fit"
+        style={{ background: "#F0F4F8", border: "1px solid #E6ECF2" }}
+      >
+        {(
+          [
+            { key: "books", label: "📚 Books", color: "#10B981" },
+            { key: "photos", label: "📸 Photos", color: "#6366F1" },
+            {
+              key: "achievements",
+              label: "🏆 Achievements",
+              color: "#D4AF37",
+            },
+          ] as {
+            key: "books" | "photos" | "achievements";
+            label: string;
+            color: string;
+          }[]
+        ).map(({ key, label, color }) => (
+          <button
+            key={key}
+            type="button"
+            data-ocid={`admin.zubeen.subtab.${key}.button`}
+            onClick={() => setSubTab(key)}
+            className="px-4 py-2 rounded-lg text-sm font-medium transition-all"
+            style={SUBTAB_STYLE(subTab === key, color)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* Books Sub-tab */}
+      {subTab === "books" && (
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h4 className="font-bold text-sm" style={{ color: "#0B1F2E" }}>
+                Zubeen Books Library
+              </h4>
+              <p className="text-xs" style={{ color: "#8BA5BB" }}>
+                Books shown in Culture Factory — users can buy or rent
+              </p>
+            </div>
+            <Button
+              data-ocid="admin.zubeen.books.add.button"
+              size="sm"
+              onClick={openAddBook}
+              className="gap-1.5"
+              style={{ background: "#10B981", color: "#fff" }}
+            >
+              <Plus size={13} /> Add Book
+            </Button>
+          </div>
+
+          {books.length === 0 ? (
+            <div
+              data-ocid="admin.zubeen.books.empty_state"
+              className="text-center py-12 rounded-xl"
+              style={{ background: "#F7F9FC", border: "1px dashed #E6ECF2" }}
+            >
+              <p style={{ color: "#8BA5BB" }}>No books yet. Add one above.</p>
+            </div>
+          ) : (
+            <div
+              className="rounded-xl overflow-hidden border"
+              style={{ borderColor: "#E6ECF2" }}
+            >
+              <Table data-ocid="admin.zubeen.books.table">
+                <TableHeader>
+                  <TableRow style={{ background: "#F7F9FC" }}>
+                    <TableHead className="text-xs">Cover</TableHead>
+                    <TableHead className="text-xs">Title</TableHead>
+                    <TableHead className="text-xs">Author</TableHead>
+                    <TableHead className="text-xs">Buy Price</TableHead>
+                    <TableHead className="text-xs">Rent Price</TableHead>
+                    <TableHead className="text-xs text-right">
+                      Actions
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {books.map((book, i) => (
+                    <TableRow
+                      key={book.id}
+                      data-ocid={`admin.zubeen.books.row.${i + 1}`}
+                    >
+                      <TableCell>
+                        <img
+                          src={
+                            book.coverImageUrl ||
+                            "https://placehold.co/40x56/1A1206/D4AF37?text=📖"
+                          }
+                          alt={book.title}
+                          className="w-8 h-10 object-cover rounded"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src =
+                              "https://placehold.co/40x56/1A1206/D4AF37?text=📖";
+                          }}
+                        />
+                      </TableCell>
+                      <TableCell className="font-medium text-sm max-w-[160px]">
+                        <div className="truncate">{book.title}</div>
+                      </TableCell>
+                      <TableCell
+                        className="text-sm"
+                        style={{ color: "#5B6776" }}
+                      >
+                        {book.author || "—"}
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {book.priceBuy || "—"}
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {book.priceRent || "—"}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex gap-2 justify-end">
+                          <Button
+                            data-ocid={`admin.zubeen.books.edit.${i + 1}.button`}
+                            size="sm"
+                            variant="outline"
+                            className="h-7 px-2"
+                            onClick={() => openEditBook(book)}
+                          >
+                            <Pencil size={11} />
+                          </Button>
+                          <Button
+                            data-ocid={`admin.zubeen.books.delete.${i + 1}.button`}
+                            size="sm"
+                            variant="destructive"
+                            className="h-7 px-2"
+                            onClick={() => handleDeleteBook(book.id)}
+                          >
+                            <Trash2 size={11} />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+
+          {/* Book Dialog */}
+          <Dialog open={bookDialogOpen} onOpenChange={setBookDialogOpen}>
+            <DialogContent
+              className="max-w-lg max-h-[90vh] overflow-y-auto"
+              data-ocid="admin.zubeen.books.dialog"
+            >
+              <DialogHeader>
+                <DialogTitle>
+                  {editingBook ? "Edit Book" : "Add Zubeen Book"}
+                </DialogTitle>
+              </DialogHeader>
+              <div className="grid gap-3 py-2">
+                <div>
+                  <Label htmlFor="zb-title" className="text-xs">
+                    Title *
+                  </Label>
+                  <Input
+                    data-ocid="admin.zubeen.books.title.input"
+                    id="zb-title"
+                    value={bookForm.title}
+                    onChange={(e) =>
+                      setBookForm((f) => ({ ...f, title: e.target.value }))
+                    }
+                    placeholder="Zubeen Garg: The Golden Voice"
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="zb-author" className="text-xs">
+                    Author
+                  </Label>
+                  <Input
+                    data-ocid="admin.zubeen.books.author.input"
+                    id="zb-author"
+                    value={bookForm.author}
+                    onChange={(e) =>
+                      setBookForm((f) => ({ ...f, author: e.target.value }))
+                    }
+                    placeholder="Author name"
+                    className="mt-1"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="zb-buyprice" className="text-xs">
+                      Buy Price
+                    </Label>
+                    <Input
+                      data-ocid="admin.zubeen.books.buyprice.input"
+                      id="zb-buyprice"
+                      value={bookForm.priceBuy}
+                      onChange={(e) =>
+                        setBookForm((f) => ({ ...f, priceBuy: e.target.value }))
+                      }
+                      placeholder="₹350"
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="zb-rentprice" className="text-xs">
+                      Rent Price
+                    </Label>
+                    <Input
+                      data-ocid="admin.zubeen.books.rentprice.input"
+                      id="zb-rentprice"
+                      value={bookForm.priceRent}
+                      onChange={(e) =>
+                        setBookForm((f) => ({
+                          ...f,
+                          priceRent: e.target.value,
+                        }))
+                      }
+                      placeholder="₹50/month"
+                      className="mt-1"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="zb-buylink" className="text-xs">
+                    Buy Link (URL)
+                  </Label>
+                  <Input
+                    data-ocid="admin.zubeen.books.buylink.input"
+                    id="zb-buylink"
+                    value={bookForm.buyLink}
+                    onChange={(e) =>
+                      setBookForm((f) => ({ ...f, buyLink: e.target.value }))
+                    }
+                    placeholder="https://amazon.in/..."
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="zb-rentlink" className="text-xs">
+                    Rent Link (URL)
+                  </Label>
+                  <Input
+                    data-ocid="admin.zubeen.books.rentlink.input"
+                    id="zb-rentlink"
+                    value={bookForm.rentLink}
+                    onChange={(e) =>
+                      setBookForm((f) => ({ ...f, rentLink: e.target.value }))
+                    }
+                    placeholder="https://amazon.in/kindle/..."
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="zb-cover" className="text-xs">
+                    Cover Image URL
+                  </Label>
+                  <Input
+                    data-ocid="admin.zubeen.books.cover.input"
+                    id="zb-cover"
+                    value={bookForm.coverImageUrl}
+                    onChange={(e) =>
+                      setBookForm((f) => ({
+                        ...f,
+                        coverImageUrl: e.target.value,
+                      }))
+                    }
+                    placeholder="https://example.com/cover.jpg"
+                    className="mt-1"
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => setBookDialogOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  data-ocid="admin.zubeen.books.submit.button"
+                  onClick={handleSaveBook}
+                  style={{ background: "#10B981", color: "#fff" }}
+                >
+                  <Save size={13} className="mr-1" />
+                  {editingBook ? "Update Book" : "Add Book"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
+      )}
+
+      {/* Photos Sub-tab */}
+      {subTab === "photos" && (
+        <div>
+          <div className="mb-4">
+            <h4 className="font-bold text-sm" style={{ color: "#0B1F2E" }}>
+              Photo Gallery Management
+            </h4>
+            <p className="text-xs" style={{ color: "#8BA5BB" }}>
+              Photos shown in Zubeen Culture Factory gallery. Paste image URLs.
+            </p>
+          </div>
+
+          {/* Add photo form */}
+          <div
+            className="rounded-xl p-4 mb-5"
+            style={{ background: "#F7F9FC", border: "1px solid #E6ECF2" }}
+          >
+            <p className="text-xs font-bold mb-3" style={{ color: "#5B6776" }}>
+              ➕ Add New Photo
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+              <div>
+                <Label htmlFor="zp-url" className="text-xs">
+                  Image URL *
+                </Label>
+                <Input
+                  data-ocid="admin.zubeen.photos.url.input"
+                  id="zp-url"
+                  value={newPhotoUrl}
+                  onChange={(e) => setNewPhotoUrl(e.target.value)}
+                  placeholder="https://example.com/zubeen.jpg"
+                  className="mt-1 text-sm"
+                />
+              </div>
+              <div>
+                <Label htmlFor="zp-caption" className="text-xs">
+                  Caption (optional)
+                </Label>
+                <Input
+                  data-ocid="admin.zubeen.photos.caption.input"
+                  id="zp-caption"
+                  value={newPhotoCaption}
+                  onChange={(e) => setNewPhotoCaption(e.target.value)}
+                  placeholder="e.g. Performing at Bihu Festival"
+                  className="mt-1 text-sm"
+                />
+              </div>
+            </div>
+            <Button
+              data-ocid="admin.zubeen.photos.add.button"
+              size="sm"
+              onClick={handleAddPhoto}
+              style={{ background: "#6366F1", color: "#fff" }}
+              className="gap-1.5"
+            >
+              <Plus size={13} /> Add Photo
+            </Button>
+          </div>
+
+          {/* Photos grid */}
+          {photos.length === 0 ? (
+            <div
+              data-ocid="admin.zubeen.photos.empty_state"
+              className="text-center py-12 rounded-xl"
+              style={{ background: "#F7F9FC", border: "1px dashed #E6ECF2" }}
+            >
+              <p style={{ color: "#8BA5BB" }}>
+                No photos yet. Add a photo URL above.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              {photos.map((photo, i) => (
+                <div
+                  key={photo.id}
+                  data-ocid={`admin.zubeen.photos.card.${i + 1}`}
+                  className="rounded-xl overflow-hidden border relative group"
+                  style={{ borderColor: "#E6ECF2" }}
+                >
+                  <div className="aspect-square overflow-hidden">
+                    <img
+                      src={photo.url}
+                      alt={photo.caption || `Photo ${i + 1}`}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src =
+                          "https://placehold.co/200x200/F7F9FC/8BA5BB?text=📷";
+                      }}
+                    />
+                  </div>
+                  {photo.caption && (
+                    <div className="px-2 py-1.5">
+                      <p
+                        className="text-[10px] truncate"
+                        style={{ color: "#5B6776" }}
+                      >
+                        {photo.caption}
+                      </p>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    data-ocid={`admin.zubeen.photos.delete.${i + 1}.button`}
+                    onClick={() => handleDeletePhoto(photo.id)}
+                    className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                    style={{ background: "rgba(239,68,68,0.9)" }}
+                    aria-label="Delete photo"
+                  >
+                    <Trash2 size={11} className="text-white" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Achievements Sub-tab */}
+      {subTab === "achievements" && (
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h4 className="font-bold text-sm" style={{ color: "#0B1F2E" }}>
+                Prizes &amp; Achievements
+              </h4>
+              <p className="text-xs" style={{ color: "#8BA5BB" }}>
+                Zubeen's Bollywood &amp; Regional awards, prize-winning moments
+              </p>
+            </div>
+            <Button
+              data-ocid="admin.zubeen.achievements.add.button"
+              size="sm"
+              onClick={openAddAch}
+              className="gap-1.5"
+              style={{ background: "#D4AF37", color: "#0B1F2E" }}
+            >
+              <Plus size={13} /> Add Achievement
+            </Button>
+          </div>
+
+          {achievements.length === 0 ? (
+            <div
+              data-ocid="admin.zubeen.achievements.empty_state"
+              className="text-center py-12 rounded-xl"
+              style={{ background: "#F7F9FC", border: "1px dashed #E6ECF2" }}
+            >
+              <p style={{ color: "#8BA5BB" }}>
+                No achievements yet. Add one above.
+              </p>
+            </div>
+          ) : (
+            <div
+              className="rounded-xl overflow-hidden border"
+              style={{ borderColor: "#E6ECF2" }}
+            >
+              <Table data-ocid="admin.zubeen.achievements.table">
+                <TableHeader>
+                  <TableRow style={{ background: "#F7F9FC" }}>
+                    <TableHead className="text-xs">Title</TableHead>
+                    <TableHead className="text-xs">Category</TableHead>
+                    <TableHead className="text-xs">Year</TableHead>
+                    <TableHead className="text-xs">Description</TableHead>
+                    <TableHead className="text-xs text-right">
+                      Actions
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {achievements.map((ach, i) => (
+                    <TableRow
+                      key={ach.id}
+                      data-ocid={`admin.zubeen.achievements.row.${i + 1}`}
+                    >
+                      <TableCell className="font-medium text-sm max-w-[140px]">
+                        <div className="truncate">{ach.title}</div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          className="text-xs"
+                          style={{
+                            background:
+                              ach.category === "Award"
+                                ? "rgba(212,175,55,0.12)"
+                                : ach.category === "Bollywood"
+                                  ? "rgba(236,72,153,0.12)"
+                                  : ach.category === "Regional"
+                                    ? "rgba(34,197,94,0.12)"
+                                    : "rgba(148,163,184,0.12)",
+                            color:
+                              ach.category === "Award"
+                                ? "#B45309"
+                                : ach.category === "Bollywood"
+                                  ? "#DB2777"
+                                  : ach.category === "Regional"
+                                    ? "#16A34A"
+                                    : "#475569",
+                            border: "none",
+                          }}
+                        >
+                          {ach.category}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-xs">{ach.year}</TableCell>
+                      <TableCell
+                        className="text-xs max-w-[180px] truncate"
+                        style={{ color: "#5B6776" }}
+                      >
+                        {ach.description}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex gap-2 justify-end">
+                          <Button
+                            data-ocid={`admin.zubeen.achievements.edit.${i + 1}.button`}
+                            size="sm"
+                            variant="outline"
+                            className="h-7 px-2"
+                            onClick={() => openEditAch(ach)}
+                          >
+                            <Pencil size={11} />
+                          </Button>
+                          <Button
+                            data-ocid={`admin.zubeen.achievements.delete.${i + 1}.button`}
+                            size="sm"
+                            variant="destructive"
+                            className="h-7 px-2"
+                            onClick={() => handleDeleteAch(ach.id)}
+                          >
+                            <Trash2 size={11} />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+
+          {/* Achievement Dialog */}
+          <Dialog open={achDialogOpen} onOpenChange={setAchDialogOpen}>
+            <DialogContent
+              className="max-w-lg max-h-[90vh] overflow-y-auto"
+              data-ocid="admin.zubeen.achievements.dialog"
+            >
+              <DialogHeader>
+                <DialogTitle>
+                  {editingAch ? "Edit Achievement" : "Add Achievement"}
+                </DialogTitle>
+              </DialogHeader>
+              <div className="grid gap-3 py-2">
+                <div>
+                  <Label htmlFor="za-title" className="text-xs">
+                    Title *
+                  </Label>
+                  <Input
+                    data-ocid="admin.zubeen.achievements.title.input"
+                    id="za-title"
+                    value={achForm.title}
+                    onChange={(e) =>
+                      setAchForm((f) => ({ ...f, title: e.target.value }))
+                    }
+                    placeholder="National Film Award Nomination"
+                    className="mt-1"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label className="text-xs">Category</Label>
+                    <Select
+                      value={achForm.category}
+                      onValueChange={(v) =>
+                        setAchForm((f) => ({
+                          ...f,
+                          category: v as ZubeenAchievement["category"],
+                        }))
+                      }
+                    >
+                      <SelectTrigger
+                        data-ocid="admin.zubeen.achievements.category.select"
+                        className="mt-1"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Award">Award</SelectItem>
+                        <SelectItem value="Bollywood">Bollywood</SelectItem>
+                        <SelectItem value="Regional">Regional</SelectItem>
+                        <SelectItem value="Other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="za-year" className="text-xs">
+                      Year
+                    </Label>
+                    <Input
+                      data-ocid="admin.zubeen.achievements.year.input"
+                      id="za-year"
+                      value={achForm.year}
+                      onChange={(e) =>
+                        setAchForm((f) => ({ ...f, year: e.target.value }))
+                      }
+                      placeholder="2024"
+                      className="mt-1"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="za-desc" className="text-xs">
+                    Description
+                  </Label>
+                  <Textarea
+                    data-ocid="admin.zubeen.achievements.desc.textarea"
+                    id="za-desc"
+                    value={achForm.description}
+                    onChange={(e) =>
+                      setAchForm((f) => ({
+                        ...f,
+                        description: e.target.value,
+                      }))
+                    }
+                    rows={3}
+                    placeholder="Brief description of this achievement..."
+                    className="mt-1 text-xs"
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => setAchDialogOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  data-ocid="admin.zubeen.achievements.submit.button"
+                  onClick={handleSaveAch}
+                  style={{ background: "#D4AF37", color: "#0B1F2E" }}
+                >
+                  <Save size={13} className="mr-1" />
+                  {editingAch ? "Update" : "Add Achievement"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
+      )}
+    </div>
+  );
+}
+
 type TabId =
   | "dashboard"
   | "products"
@@ -7047,6 +8772,7 @@ type TabId =
   | "documents"
   | "songs"
   | "movies"
+  | "zubeencontent"
   | "settings"
   | "footer"
   | "theme"
@@ -7055,7 +8781,9 @@ type TabId =
   | "appsettings"
   | "promocodes"
   | "contactpage"
-  | "contactmsgs";
+  | "contactmsgs"
+  | "users"
+  | "billhub";
 
 const NAV_ITEMS: {
   id: TabId;
@@ -7068,6 +8796,7 @@ const NAV_ITEMS: {
   { id: "documents", label: "Documents", icon: FileText },
   { id: "songs", label: "Songs", icon: Music2 },
   { id: "movies", label: "Movies", icon: Clapperboard },
+  { id: "zubeencontent", label: "🎵 Zubeen Content", icon: Music2 },
   { id: "orders", label: "Orders", icon: ShoppingBag },
   { id: "settings", label: "Site Settings", icon: Settings },
   { id: "footer", label: "Footer Settings", icon: Globe },
@@ -7077,6 +8806,8 @@ const NAV_ITEMS: {
   { id: "promocodes", label: "Promo Codes", icon: Tag },
   { id: "contactpage", label: "Contact Page", icon: Phone },
   { id: "contactmsgs", label: "Messages", icon: MessageSquare },
+  { id: "users", label: "👥 Users", icon: Users },
+  { id: "billhub", label: "💳 Bill Hub", icon: CreditCard },
 ];
 
 // ---- Main Admin Panel ----
@@ -7287,6 +9018,7 @@ export default function AdminPanel() {
             {activeTab === "documents" && <DocumentsTab />}
             {activeTab === "songs" && <SongsTab />}
             {activeTab === "movies" && <MoviesTab />}
+            {activeTab === "zubeencontent" && <ZubeenContentTab />}
             {activeTab === "orders" && <OrdersTab />}
             {activeTab === "settings" && <SiteSettingsTab />}
             {activeTab === "footer" && <FooterSettingsTab />}
@@ -7296,6 +9028,8 @@ export default function AdminPanel() {
             {activeTab === "promocodes" && <PromoCodesTab />}
             {activeTab === "contactpage" && <ContactPageTab />}
             {activeTab === "contactmsgs" && <ContactSubmissionsTab />}
+            {activeTab === "users" && <UsersTab />}
+            {activeTab === "billhub" && <BillHubTab />}
           </div>
         </div>
       </main>

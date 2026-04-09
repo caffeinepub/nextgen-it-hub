@@ -10,11 +10,18 @@ import Principal "mo:core/Principal";
 import MixinAuthorization "mixins/authorization-api";
 import Storage "lib/storage";
 import MixinStorage "mixins/storage-api";
+import MixinUserRegistration "mixins/user-registration-api";
+import UserRegTypes "types/userRegistration";
 
 actor {
   let accessControlState = AccessControl.initState();
   include MixinAuthorization(accessControlState);
   include MixinStorage();
+
+  // ── User Registration State ───────────────────────────────────────────────
+  let userRegistrations = List.empty<UserRegTypes.UserRegistrationData>();
+  let userRegCounter = { var value : Nat = 1 };
+  include MixinUserRegistration(accessControlState, userRegistrations, userRegCounter);
 
   // ── User Profile ──────────────────────────────────────────────────────────────────────
   public type UserProfile = {
@@ -166,8 +173,8 @@ actor {
 
   // `siteSettings` is the OLD stable var name — kept as SiteSettingsV1 for upgrade compat.
   // After migration, we clear it. New data lives in `siteSettingsV2`.
-  stable var siteSettings : ?SiteSettingsV1 = null;
-  stable var siteSettingsV2 : ?SiteSettings = null;
+  var siteSettings : ?SiteSettingsV1 = null;
+  var siteSettingsV2 : ?SiteSettings = null;
 
   system func postupgrade() {
     // Migrate v1 → v2 on first upgrade

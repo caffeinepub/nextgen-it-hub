@@ -10,17 +10,61 @@ type _CaffeineStorageCreateCertificateResult =
    blob_hash: text;
    method: text;
  };
+type UserStatus = 
+ variant {
+   pending;
+   verified;
+ };
 type UserRole = 
  variant {
    admin;
    guest;
    user;
  };
+type UserRegistrationRequest = 
+ record {
+   address: text;
+   careOf: text;
+   country: text;
+   district: text;
+   email: text;
+   name: text;
+   phone: text;
+   pincode: text;
+   state: text;
+   whatsapp: text;
+ };
+type UserRegistrationData = 
+ record {
+   address: text;
+   adminPassword: text;
+   adminUserId: text;
+   careOf: text;
+   country: text;
+   createdAt: int;
+   district: text;
+   email: text;
+   name: text;
+   phone: text;
+   pincode: text;
+   state: text;
+   status: UserStatus;
+   userId: text;
+   whatsapp: text;
+ };
 type UserProfile = 
  record {
    email: text;
    name: text;
    phone: text;
+ };
+type UserLoginProfile = 
+ record {
+   email: text;
+   name: text;
+   phone: text;
+   status: UserStatus;
+   userId: text;
  };
 type Time = int;
 type SongStyle = 
@@ -224,6 +268,7 @@ service : {
   getAllOrders: () -> (vec Order) query;
   getAllProducts: () -> (vec Product) query;
   getAllSongs: () -> (vec Song) query;
+  getAllUserRegistrations: () -> (vec UserRegistrationData) query;
   getAppSettings: () -> (opt AppSettings) query;
   getCallerUserProfile: () -> (opt UserProfile) query;
   getCallerUserRole: () -> (UserRole) query;
@@ -242,8 +287,18 @@ service : {
   getSongsByStyle: (style: SongStyle) -> (vec Song) query;
   getUserProfile: (user: principal) -> (opt UserProfile) query;
   isCallerAdmin: () -> (bool) query;
+  loginWithCredentials: (adminUserId: text, adminPassword: text) ->
+   (variant {
+      err: text;
+      ok: UserLoginProfile;
+    }) query;
   markContactSubmissionRead: (id: nat) -> ();
   placeOrder: (order: Order) -> (nat);
+  registerUserPublic: (req: UserRegistrationRequest) ->
+   (variant {
+      err: text;
+      ok: text;
+    });
   removeFromCart: (productId: nat) -> ();
   saveAppSettings: (settings: AppSettings) -> ();
   saveCallerUserProfile: (profile: UserProfile) -> ();
@@ -255,4 +310,9 @@ service : {
    text) -> ();
   updateProduct: (product: Product) -> ();
   updateSong: (song: Song) -> ();
+  verifyAndSetCredentials: (userId: text, newAdminUserId: text,
+   newAdminPassword: text) -> (variant {
+                                 err: text;
+                                 ok: text;
+                               });
 }

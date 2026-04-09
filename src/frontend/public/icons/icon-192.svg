@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="bgGrad192" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0f2d42;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#0b1f2e;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="goldGrad192" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#f0d060;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#d4af37;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#b8932a;stop-opacity:1" />
+    </linearGradient>
+    <filter id="glow192" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2.5" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background rounded square -->
+  <rect width="192" height="192" rx="28" fill="url(#bgGrad192)"/>
+
+  <!-- Outer golden border ring -->
+  <rect x="5" y="5" width="182" height="182" rx="24" fill="none" stroke="url(#goldGrad192)" stroke-width="2.5" opacity="0.9"/>
+
+  <!-- Inner subtle frame -->
+  <rect x="12" y="12" width="168" height="168" rx="18" fill="none" stroke="#d4af37" stroke-width="0.8" opacity="0.3"/>
+
+  <!-- Corner circuit dots - top left -->
+  <circle cx="26" cy="26" r="3" fill="#d4af37" opacity="0.7"/>
+  <line x1="26" y1="29" x2="26" y2="38" stroke="#d4af37" stroke-width="1" opacity="0.4"/>
+  <line x1="29" y1="26" x2="38" y2="26" stroke="#d4af37" stroke-width="1" opacity="0.4"/>
+
+  <!-- Corner circuit dots - top right -->
+  <circle cx="166" cy="26" r="3" fill="#d4af37" opacity="0.7"/>
+  <line x1="166" y1="29" x2="166" y2="38" stroke="#d4af37" stroke-width="1" opacity="0.4"/>
+  <line x1="163" y1="26" x2="154" y2="26" stroke="#d4af37" stroke-width="1" opacity="0.4"/>
+
+  <!-- Corner circuit dots - bottom left -->
+  <circle cx="26" cy="166" r="3" fill="#d4af37" opacity="0.7"/>
+  <line x1="26" y1="163" x2="26" y2="154" stroke="#d4af37" stroke-width="1" opacity="0.4"/>
+  <line x1="29" y1="166" x2="38" y2="166" stroke="#d4af37" stroke-width="1" opacity="0.4"/>
+
+  <!-- Corner circuit dots - bottom right -->
+  <circle cx="166" cy="166" r="3" fill="#d4af37" opacity="0.7"/>
+  <line x1="166" y1="163" x2="166" y2="154" stroke="#d4af37" stroke-width="1" opacity="0.4"/>
+  <line x1="163" y1="166" x2="154" y2="166" stroke="#d4af37" stroke-width="1" opacity="0.4"/>
+
+  <!-- Geometric stylized N mark - built from paths, not text -->
+  <!-- N left vertical bar -->
+  <rect x="54" y="44" width="16" height="82" rx="3" fill="url(#goldGrad192)" filter="url(#glow192)"/>
+  <!-- N right vertical bar -->
+  <rect x="122" y="44" width="16" height="82" rx="3" fill="url(#goldGrad192)" filter="url(#glow192)"/>
+  <!-- N diagonal stroke (top-left to bottom-right) -->
+  <polygon points="70,44 86,44 138,126 122,126" fill="url(#goldGrad192)" filter="url(#glow192)"/>
+
+  <!-- IT text below N -->
+  <text x="96" y="150" font-family="'Arial', 'Helvetica Neue', sans-serif" font-size="18" font-weight="700" fill="#d4af37" text-anchor="middle" letter-spacing="6" opacity="0.9">IT</text>
+
+  <!-- Subtle bottom accent line -->
+  <line x1="60" y1="158" x2="132" y2="158" stroke="#d4af37" stroke-width="1.5" opacity="0.5"/>
+</svg>

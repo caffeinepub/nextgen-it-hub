@@ -169,7 +169,26 @@ type Song__893888147 =
 type Time__796480547 = Int__270357528;
 type Time__900049286 = Time__796480547;
 type UserProfile__491224006 = {email : Text; name : Text; phone : Text};
+type UserRegistrationData__184921196 =
+  {
+    address : Text;
+    adminPassword : Text;
+    adminUserId : Text;
+    careOf : Text;
+    country : Text;
+    createdAt : Int;
+    district : Text;
+    email : Text;
+    name : Text;
+    phone : Text;
+    pincode : Text;
+    state : Text;
+    status : UserStatus__402171216;
+    userId : Text;
+    whatsapp : Text
+  };
 type UserRole__78968553 = {#admin; #guest; #user};
+type UserStatus__402171216 = {#pending; #verified};
 actor {
   stable accessControlState :
     {
@@ -226,5 +245,12 @@ actor {
     {
       var root : Node__46230540<Principal, UserProfile__491224006>;
       var size : Nat__490723111
+    };
+  stable userRegCounter : {var value : Nat};
+  stable userRegistrations :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?UserRegistrationData__184921196]];
+      var elementIndex : Nat__490723111
     }
 };

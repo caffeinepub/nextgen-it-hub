@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bgGrad512" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0f2d42;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#0b1f2e;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="goldGrad512" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#f0d060;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#d4af37;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#b8932a;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="goldGradH512" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#b8932a;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#f0d060;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#b8932a;stop-opacity:1" />
+    </linearGradient>
+    <filter id="glow512" x="-15%" y="-15%" width="130%" height="130%">
+      <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="softGlow512" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="12" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background rounded square -->
+  <rect width="512" height="512" rx="72" fill="url(#bgGrad512)"/>
+
+  <!-- Subtle radial glow behind N -->
+  <circle cx="256" cy="210" r="140" fill="#d4af37" opacity="0.04"/>
+  <circle cx="256" cy="210" r="90" fill="#d4af37" opacity="0.05"/>
+
+  <!-- Outer golden border ring -->
+  <rect x="12" y="12" width="488" height="488" rx="62" fill="none" stroke="url(#goldGrad512)" stroke-width="5" opacity="0.95"/>
+
+  <!-- Inner subtle frame -->
+  <rect x="24" y="24" width="464" height="464" rx="52" fill="none" stroke="#d4af37" stroke-width="1.5" opacity="0.25"/>
+
+  <!-- Corner circuit decorations - top left -->
+  <circle cx="60" cy="60" r="7" fill="#d4af37" opacity="0.8" filter="url(#glow512)"/>
+  <line x1="60" y1="67" x2="60" y2="92" stroke="#d4af37" stroke-width="2" opacity="0.45"/>
+  <line x1="67" y1="60" x2="92" y2="60" stroke="#d4af37" stroke-width="2" opacity="0.45"/>
+  <circle cx="92" cy="60" r="3" fill="#d4af37" opacity="0.4"/>
+  <circle cx="60" cy="92" r="3" fill="#d4af37" opacity="0.4"/>
+
+  <!-- Corner circuit decorations - top right -->
+  <circle cx="452" cy="60" r="7" fill="#d4af37" opacity="0.8" filter="url(#glow512)"/>
+  <line x1="452" y1="67" x2="452" y2="92" stroke="#d4af37" stroke-width="2" opacity="0.45"/>
+  <line x1="445" y1="60" x2="420" y2="60" stroke="#d4af37" stroke-width="2" opacity="0.45"/>
+  <circle cx="420" cy="60" r="3" fill="#d4af37" opacity="0.4"/>
+  <circle cx="452" cy="92" r="3" fill="#d4af37" opacity="0.4"/>
+
+  <!-- Corner circuit decorations - bottom left -->
+  <circle cx="60" cy="452" r="7" fill="#d4af37" opacity="0.8" filter="url(#glow512)"/>
+  <line x1="60" y1="445" x2="60" y2="420" stroke="#d4af37" stroke-width="2" opacity="0.45"/>
+  <line x1="67" y1="452" x2="92" y2="452" stroke="#d4af37" stroke-width="2" opacity="0.45"/>
+  <circle cx="92" cy="452" r="3" fill="#d4af37" opacity="0.4"/>
+  <circle cx="60" cy="420" r="3" fill="#d4af37" opacity="0.4"/>
+
+  <!-- Corner circuit decorations - bottom right -->
+  <circle cx="452" cy="452" r="7" fill="#d4af37" opacity="0.8" filter="url(#glow512)"/>
+  <line x1="452" y1="445" x2="452" y2="420" stroke="#d4af37" stroke-width="2" opacity="0.45"/>
+  <line x1="445" y1="452" x2="420" y2="452" stroke="#d4af37" stroke-width="2" opacity="0.45"/>
+  <circle cx="420" cy="452" r="3" fill="#d4af37" opacity="0.4"/>
+  <circle cx="452" cy="420" r="3" fill="#d4af37" opacity="0.4"/>
+
+  <!-- Side mid-point tech dots -->
+  <circle cx="24" cy="256" r="3.5" fill="#d4af37" opacity="0.35"/>
+  <circle cx="488" cy="256" r="3.5" fill="#d4af37" opacity="0.35"/>
+
+  <!-- Geometric stylized N mark — constructed from shapes -->
+  <!-- N left vertical bar -->
+  <rect x="132" y="100" width="42" height="220" rx="7" fill="url(#goldGrad512)" filter="url(#glow512)"/>
+  <!-- N right vertical bar -->
+  <rect x="338" y="100" width="42" height="220" rx="7" fill="url(#goldGrad512)" filter="url(#glow512)"/>
+  <!-- N diagonal stroke -->
+  <polygon points="174,100 222,100 380,320 338,320" fill="url(#goldGrad512)" filter="url(#glow512)"/>
+
+  <!-- Small decorative circuit node on N -->
+  <circle cx="256" cy="210" r="7" fill="#0b1f2e" stroke="#d4af37" stroke-width="2" opacity="0.7"/>
+
+  <!-- IT text — positioned to the right of N, slightly above center -->
+  <text x="256" y="368" font-family="'Arial', 'Helvetica Neue', sans-serif" font-size="44" font-weight="700" fill="#d4af37" text-anchor="middle" letter-spacing="14" opacity="0.92">IT</text>
+
+  <!-- Horizontal separator line -->
+  <line x1="130" y1="385" x2="382" y2="385" stroke="url(#goldGradH512)" stroke-width="1.5" opacity="0.5"/>
+
+  <!-- NextGen label at bottom -->
+  <text x="256" y="428" font-family="'Arial', 'Helvetica Neue', sans-serif" font-size="36" font-weight="800" fill="url(#goldGrad512)" text-anchor="middle" letter-spacing="8">NextGen</text>
+
+  <!-- Subtle bottom tech line decorations -->
+  <line x1="108" y1="445" x2="148" y2="445" stroke="#d4af37" stroke-width="1.5" opacity="0.35"/>
+  <circle cx="156" cy="445" r="2.5" fill="#d4af37" opacity="0.35"/>
+  <line x1="160" y1="445" x2="352" y2="445" stroke="#d4af37" stroke-width="1.5" opacity="0.25"/>
+  <circle cx="356" cy="445" r="2.5" fill="#d4af37" opacity="0.35"/>
+  <line x1="360" y1="445" x2="404" y2="445" stroke="#d4af37" stroke-width="1.5" opacity="0.35"/>
+</svg>

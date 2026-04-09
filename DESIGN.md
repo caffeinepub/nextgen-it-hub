@@ -103,3 +103,60 @@ Premium e-commerce + service portal with dual theme system: **light Flipkart-sty
 - Form section: Fieldset groups, golden labels, dark inputs with focus ring
 - Contact section: Dark background panel with contact info display
 - All elements themed with Document Hub dark navy + golden accents
+
+## Bill Payment Hub — PhonePe-Style Design
+
+### Visual Direction
+Immersive FinTech experience with vibrant purple-to-blue gradient primary accent. Dark navy deep background (#0a0e27) with premium interaction chrome. Bilingual UI (English/हिंदी), promo codes + cashback badges on every transaction.
+
+### Bill Payment Color Palette
+| Token | Value | Purpose |
+|-------|-------|---------|
+| Background | #0a0e27 | Deep dark base |
+| Surface | #151b3a | Card/section background |
+| Foreground | #ffffff | Primary text |
+| Secondary Text | #b0b8d4 | Muted labels |
+| Primary Gradient | #5f259f → #003087 | Purple-to-blue, button gradient |
+| Accent | #00d4ff | Cyan highlights, active state |
+| Success | #10b981 | Payment success, checkmark |
+| Cashback | #f97316 | Promo badge, urgency |
+| Border | #2a3250 | Card/input edges |
+| Input Bg | #0f1428 | Form field background |
+
+### Bill Payment Components
+| Component | Style |
+|-----------|-------|
+| Window Chrome | Close, Minimize, Resize buttons; gradient title; surface header |
+| Navigation Tabs | Utility Bills \| Recharge; active gradient + cyan underline |
+| Service Cards | Mobile Recharge, DTH, WiFi, Electricity; icon + label; hover border glow |
+| Provider Cards | Carrier logos (Jio, Airtel, Vi, BSNL); selectable state with gradient border |
+| Plan Cards | Amount (cyan), description, data/validity/talktime badges; selected = gradient fill |
+| Dropdown | Dark input, cyan focus ring, placeholder secondary text |
+| Wallet | Large balance display, Add Money button, transaction list |
+| Success Screen | Checkmark (green), receipt details, transaction ID, close button |
+| Buttons | Primary = gradient purple-to-blue, Secondary = outlined cyan |
+| Bilingual | Toggle between English / हिंदी in top-right corner |
+| Cashback Badge | Orange (#f97316) in top-right of plan cards, "₹50 Cashback" |
+
+### Motion
+- Tab switch: 0.2s fade + slide-up
+- Card hover: Shadow elevation, border color transition to cyan
+- Button click: Gradient brightness increase, shadow expansion
+- Modal open/close: Smooth fade, window chrome animation
+
+### Layout Flow
+**Profile Registration** → Name, Address, Mobile, Email (admin-verified credentials) → **Wallet Screen** → Balance, Add Money (UPI app direct link), Transaction history → **Service Selection** → Choose between Utility Bills / Recharge tab → **Provider Selection** → Select telecom/DTH/utility provider with logos → **Circle/Region Selection** → Dropdown select → **Plan Selection** → Browse data/validity options with cashback badges → **Payment** → Confirm, choose payment method (Wallet / Demo) → **Receipt** → Success screen with transaction details, option to share
+
+### Structural Zones
+- **Header**: Dark surface with gradient title, language toggle, close button
+- **Tab Navigation**: Horizontal tabs (Utility Bills | Recharge) with active gradient highlight
+- **Content Area**: Dark background, white/surface-colored cards, smooth scrolling
+- **Footer**: Action buttons (Confirm, Cancel) with gradient primary action
+
+### Responsive Behavior
+- Mobile: Full-screen modal, single column plan grid, large touch targets
+- Tablet: Side-by-side provider + plan selection
+- Desktop: Resizable floating window, multi-column plan grid, compact provider carousel
+
+### Differentiation
+PhonePe-inspired gradient immersion creates distinctive FinTech aesthetic distinct from Flipkart commerce UI. Cyan accents + purple-blue gradient vs. Flipkart's flat blue. Dark deep background conveys premium, secure financial context. Bilingual support + promo badges on every transaction reinforce user value proposition.

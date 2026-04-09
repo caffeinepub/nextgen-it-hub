@@ -149,6 +149,27 @@ export const Order = IDL.Record({
   'addressStreet' : IDL.Text,
   'addressPincode' : IDL.Text,
 });
+export const UserStatus = IDL.Variant({
+  'verified' : IDL.Null,
+  'pending' : IDL.Null,
+});
+export const UserRegistrationData = IDL.Record({
+  'status' : UserStatus,
+  'country' : IDL.Text,
+  'userId' : IDL.Text,
+  'name' : IDL.Text,
+  'createdAt' : IDL.Int,
+  'whatsapp' : IDL.Text,
+  'email' : IDL.Text,
+  'district' : IDL.Text,
+  'state' : IDL.Text,
+  'adminUserId' : IDL.Text,
+  'address' : IDL.Text,
+  'adminPassword' : IDL.Text,
+  'careOf' : IDL.Text,
+  'phone' : IDL.Text,
+  'pincode' : IDL.Text,
+});
 export const AppSettings = IDL.Record({
   'razorpayKeyId' : IDL.Text,
   'razorpayKeySecret' : IDL.Text,
@@ -185,6 +206,25 @@ export const SiteSettings = IDL.Record({
   'contactPhone' : IDL.Text,
   'adminParagraph' : IDL.Text,
   'adminAchievements' : IDL.Text,
+});
+export const UserLoginProfile = IDL.Record({
+  'status' : UserStatus,
+  'userId' : IDL.Text,
+  'name' : IDL.Text,
+  'email' : IDL.Text,
+  'phone' : IDL.Text,
+});
+export const UserRegistrationRequest = IDL.Record({
+  'country' : IDL.Text,
+  'name' : IDL.Text,
+  'whatsapp' : IDL.Text,
+  'email' : IDL.Text,
+  'district' : IDL.Text,
+  'state' : IDL.Text,
+  'address' : IDL.Text,
+  'careOf' : IDL.Text,
+  'phone' : IDL.Text,
+  'pincode' : IDL.Text,
 });
 
 export const idlService = IDL.Service({
@@ -238,6 +278,11 @@ export const idlService = IDL.Service({
   'getAllOrders' : IDL.Func([], [IDL.Vec(Order)], ['query']),
   'getAllProducts' : IDL.Func([], [IDL.Vec(Product)], ['query']),
   'getAllSongs' : IDL.Func([], [IDL.Vec(Song)], ['query']),
+  'getAllUserRegistrations' : IDL.Func(
+      [],
+      [IDL.Vec(UserRegistrationData)],
+      ['query'],
+    ),
   'getAppSettings' : IDL.Func([], [IDL.Opt(AppSettings)], ['query']),
   'getCallerUserProfile' : IDL.Func([], [IDL.Opt(UserProfile)], ['query']),
   'getCallerUserRole' : IDL.Func([], [UserRole], ['query']),
@@ -267,8 +312,18 @@ export const idlService = IDL.Service({
       ['query'],
     ),
   'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
+  'loginWithCredentials' : IDL.Func(
+      [IDL.Text, IDL.Text],
+      [IDL.Variant({ 'ok' : UserLoginProfile, 'err' : IDL.Text })],
+      ['query'],
+    ),
   'markContactSubmissionRead' : IDL.Func([IDL.Nat], [], []),
   'placeOrder' : IDL.Func([Order], [IDL.Nat], []),
+  'registerUserPublic' : IDL.Func(
+      [UserRegistrationRequest],
+      [IDL.Variant({ 'ok' : IDL.Text, 'err' : IDL.Text })],
+      [],
+    ),
   'removeFromCart' : IDL.Func([IDL.Nat], [], []),
   'saveAppSettings' : IDL.Func([AppSettings], [], []),
   'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
@@ -279,6 +334,11 @@ export const idlService = IDL.Service({
   'updateOrderStatus' : IDL.Func([IDL.Nat, OrderStatus, IDL.Text], [], []),
   'updateProduct' : IDL.Func([Product], [], []),
   'updateSong' : IDL.Func([Song], [], []),
+  'verifyAndSetCredentials' : IDL.Func(
+      [IDL.Text, IDL.Text, IDL.Text],
+      [IDL.Variant({ 'ok' : IDL.Text, 'err' : IDL.Text })],
+      [],
+    ),
 });
 
 export const idlInitArgs = [];
@@ -425,6 +485,27 @@ export const idlFactory = ({ IDL }) => {
     'addressStreet' : IDL.Text,
     'addressPincode' : IDL.Text,
   });
+  const UserStatus = IDL.Variant({
+    'verified' : IDL.Null,
+    'pending' : IDL.Null,
+  });
+  const UserRegistrationData = IDL.Record({
+    'status' : UserStatus,
+    'country' : IDL.Text,
+    'userId' : IDL.Text,
+    'name' : IDL.Text,
+    'createdAt' : IDL.Int,
+    'whatsapp' : IDL.Text,
+    'email' : IDL.Text,
+    'district' : IDL.Text,
+    'state' : IDL.Text,
+    'adminUserId' : IDL.Text,
+    'address' : IDL.Text,
+    'adminPassword' : IDL.Text,
+    'careOf' : IDL.Text,
+    'phone' : IDL.Text,
+    'pincode' : IDL.Text,
+  });
   const AppSettings = IDL.Record({
     'razorpayKeyId' : IDL.Text,
     'razorpayKeySecret' : IDL.Text,
@@ -458,6 +539,25 @@ export const idlFactory = ({ IDL }) => {
     'contactPhone' : IDL.Text,
     'adminParagraph' : IDL.Text,
     'adminAchievements' : IDL.Text,
+  });
+  const UserLoginProfile = IDL.Record({
+    'status' : UserStatus,
+    'userId' : IDL.Text,
+    'name' : IDL.Text,
+    'email' : IDL.Text,
+    'phone' : IDL.Text,
+  });
+  const UserRegistrationRequest = IDL.Record({
+    'country' : IDL.Text,
+    'name' : IDL.Text,
+    'whatsapp' : IDL.Text,
+    'email' : IDL.Text,
+    'district' : IDL.Text,
+    'state' : IDL.Text,
+    'address' : IDL.Text,
+    'careOf' : IDL.Text,
+    'phone' : IDL.Text,
+    'pincode' : IDL.Text,
   });
   
   return IDL.Service({
@@ -511,6 +611,11 @@ export const idlFactory = ({ IDL }) => {
     'getAllOrders' : IDL.Func([], [IDL.Vec(Order)], ['query']),
     'getAllProducts' : IDL.Func([], [IDL.Vec(Product)], ['query']),
     'getAllSongs' : IDL.Func([], [IDL.Vec(Song)], ['query']),
+    'getAllUserRegistrations' : IDL.Func(
+        [],
+        [IDL.Vec(UserRegistrationData)],
+        ['query'],
+      ),
     'getAppSettings' : IDL.Func([], [IDL.Opt(AppSettings)], ['query']),
     'getCallerUserProfile' : IDL.Func([], [IDL.Opt(UserProfile)], ['query']),
     'getCallerUserRole' : IDL.Func([], [UserRole], ['query']),
@@ -540,8 +645,18 @@ export const idlFactory = ({ IDL }) => {
         ['query'],
       ),
     'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
+    'loginWithCredentials' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [IDL.Variant({ 'ok' : UserLoginProfile, 'err' : IDL.Text })],
+        ['query'],
+      ),
     'markContactSubmissionRead' : IDL.Func([IDL.Nat], [], []),
     'placeOrder' : IDL.Func([Order], [IDL.Nat], []),
+    'registerUserPublic' : IDL.Func(
+        [UserRegistrationRequest],
+        [IDL.Variant({ 'ok' : IDL.Text, 'err' : IDL.Text })],
+        [],
+      ),
     'removeFromCart' : IDL.Func([IDL.Nat], [], []),
     'saveAppSettings' : IDL.Func([AppSettings], [], []),
     'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
@@ -552,6 +667,11 @@ export const idlFactory = ({ IDL }) => {
     'updateOrderStatus' : IDL.Func([IDL.Nat, OrderStatus, IDL.Text], [], []),
     'updateProduct' : IDL.Func([Product], [], []),
     'updateSong' : IDL.Func([Song], [], []),
+    'verifyAndSetCredentials' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text],
+        [IDL.Variant({ 'ok' : IDL.Text, 'err' : IDL.Text })],
+        [],
+      ),
   });
 };
 

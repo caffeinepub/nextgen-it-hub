@@ -1,23 +1,27 @@
 {
-  "overview": "NextGen IT Hub is a comprehensive government services and IT hub platform featuring e-commerce, job portal, document services, special services (Udyam/FASSAI registration), and a full admin panel — all running on the Internet Computer.",
+  "overview": "NextGen IT Hub is a comprehensive digital services platform featuring an e-commerce store, jobs portal, document hub with government services, a PhonePe-style bill payment hub with mobile recharge and utility bill payments, user profiles with admin-verified login, a secure demo wallet, Zubeen Garg tribute, and a powerful admin panel.",
   "features": [
-    "Special Services hub with Udyam and FASSAI Registration pages",
-    "Admin editing for Government ID Cards and Forms",
-    "Document tab navigation with Special Services tab",
-    "Udyam Registration page with certificate form and download",
-    "FASSAI Registration page with professional UI",
-    "Full admin CRUD for service cards via localStorage",
-    "Service search bar with real-time filtering",
-    "Contact Us section on each service page"
+    "PhonePe-style Bill Payment Hub with mobile recharge, DTH, WiFi, and utility bills",
+    "User registration with admin-verified credentials and one-time login",
+    "Secure demo wallet with UPI load simulation and transaction history",
+    "Promo codes and cashback on every bill payment",
+    "E-Commerce store with cart, checkout, orders, and invoices",
+    "Jobs portal with 9-tab detailed job popups",
+    "Document Hub with government ID cards, forms library, and digital tools",
+    "Special Services: Udyam and FASSAI registration",
+    "Admin panel with full content management and user verification",
+    "PWA support for mobile installation"
   ],
   "category": "productivity",
   "tags": [
+    "bill-payment",
+    "recharge",
+    "e-commerce",
+    "user-profiles",
+    "wallet",
     "government-services",
-    "document-hub",
     "admin-panel",
-    "icp",
-    "registration",
-    "e-forms"
+    "pwa"
   ],
-  "last_updated": "2026-04-08T15:54:08.959Z"
+  "last_updated": "2026-04-08T17:55:03.701Z"
 }

@@ -446,3 +446,375 @@ export function validatePromoCodeLocal(
   if (orderTotal < found.minOrderAmount) return null;
   return found;
 }
+
+// ---- User Auth & Session (localStorage) ----
+import type {
+  BillPaymentPromo,
+  UserRegistrationData,
+  UserSession,
+  UserWallet,
+} from "../types/userTypes";
+import { DEFAULT_BILL_PROMOS } from "./billPaymentData";
+
+const USER_SESSION_KEY = "userSession";
+const USER_REGISTRATIONS_KEY = "nextgen_user_registrations";
+const BILL_HUB_PROMOS_KEY = "billHubPromos";
+
+export function getUserSession(): UserSession | null {
+  try {
+    const raw = localStorage.getItem(USER_SESSION_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as UserSession;
+  } catch {
+    return null;
+  }
+}
+
+export function saveUserSession(session: UserSession): void {
+  try {
+    localStorage.setItem(USER_SESSION_KEY, JSON.stringify(session));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function clearUserSession(): void {
+  try {
+    localStorage.removeItem(USER_SESSION_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function getUserWallet(userId: string): UserWallet | null {
+  try {
+    const raw = localStorage.getItem(`userWallet_${userId}`);
+    if (!raw) return null;
+    return JSON.parse(raw) as UserWallet;
+  } catch {
+    return null;
+  }
+}
+
+export function saveUserWallet(userId: string, wallet: UserWallet): void {
+  try {
+    localStorage.setItem(`userWallet_${userId}`, JSON.stringify(wallet));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function getAllUserRegistrationsLocal(): UserRegistrationData[] {
+  try {
+    const raw = localStorage.getItem(USER_REGISTRATIONS_KEY);
+    if (!raw) return [];
+    return JSON.parse(raw) as UserRegistrationData[];
+  } catch {
+    return [];
+  }
+}
+
+export function saveUserRegistrationLocal(data: UserRegistrationData): void {
+  try {
+    const all = getAllUserRegistrationsLocal();
+    const idx = all.findIndex((r) => r.userId === data.userId);
+    if (idx >= 0) {
+      all[idx] = data;
+    } else {
+      all.push(data);
+    }
+    localStorage.setItem(USER_REGISTRATIONS_KEY, JSON.stringify(all));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function updateUserRegistrationLocal(
+  userId: string,
+  updates: Partial<UserRegistrationData>,
+): void {
+  try {
+    const all = getAllUserRegistrationsLocal();
+    const idx = all.findIndex((r) => r.userId === userId);
+    if (idx >= 0) {
+      all[idx] = { ...all[idx], ...updates };
+      localStorage.setItem(USER_REGISTRATIONS_KEY, JSON.stringify(all));
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+export function getBillHubPromos(): BillPaymentPromo[] {
+  try {
+    const raw = localStorage.getItem(BILL_HUB_PROMOS_KEY);
+    if (!raw) return DEFAULT_BILL_PROMOS;
+    const parsed = JSON.parse(raw) as BillPaymentPromo[];
+    return parsed.length > 0 ? parsed : DEFAULT_BILL_PROMOS;
+  } catch {
+    return DEFAULT_BILL_PROMOS;
+  }
+}
+
+export function saveBillHubPromos(promos: BillPaymentPromo[]): void {
+  try {
+    localStorage.setItem(BILL_HUB_PROMOS_KEY, JSON.stringify(promos));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function addBillHubPromo(promo: BillPaymentPromo): void {
+  try {
+    const all = getBillHubPromos();
+    const idx = all.findIndex(
+      (p) => p.code.toUpperCase() === promo.code.toUpperCase(),
+    );
+    if (idx >= 0) {
+      all[idx] = promo;
+    } else {
+      all.push(promo);
+    }
+    localStorage.setItem(BILL_HUB_PROMOS_KEY, JSON.stringify(all));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function deleteBillHubPromo(code: string): void {
+  try {
+    const all = getBillHubPromos().filter(
+      (p) => p.code.toUpperCase() !== code.toUpperCase(),
+    );
+    localStorage.setItem(BILL_HUB_PROMOS_KEY, JSON.stringify(all));
+  } catch {
+    /* ignore */
+  }
+}
+
+// ---- Zubeen Garg Books ----
+export interface ZubeenBook {
+  id: string;
+  title: string;
+  author: string;
+  priceBuy: string;
+  priceRent: string;
+  buyLink: string;
+  rentLink: string;
+  coverImageUrl: string;
+}
+
+const ZUBEEN_BOOKS_KEY = "zubeenBooks";
+
+const DEFAULT_ZUBEEN_BOOKS: ZubeenBook[] = [
+  {
+    id: "zb_1",
+    title: "Zubeen Garg: The Golden Voice of Assam",
+    author: "Bhupen Mahanta",
+    priceBuy: "₹350",
+    priceRent: "₹50/month",
+    buyLink: "https://www.amazon.in/s?k=zubeen+garg+book",
+    rentLink: "https://www.amazon.in/kindle-dbs/storefront",
+    coverImageUrl: "https://placehold.co/200x280/1A1206/D4AF37?text=📖+Zubeen",
+  },
+  {
+    id: "zb_2",
+    title: "Bihu to Bollywood: Journey of Zubeen",
+    author: "Ananya Sharma",
+    priceBuy: "₹299",
+    priceRent: "₹40/month",
+    buyLink: "https://www.flipkart.com/search?q=zubeen+garg",
+    rentLink: "https://www.flipkart.com/search?q=zubeen+garg+book",
+    coverImageUrl: "https://placehold.co/200x280/1A1206/D4AF37?text=🎵+Bihu",
+  },
+  {
+    id: "zb_3",
+    title: "Assamese Cinema and Its Golden Era",
+    author: "Dr. Nilufar Bora",
+    priceBuy: "₹450",
+    priceRent: "₹60/month",
+    buyLink: "https://www.amazon.in/s?k=assamese+cinema",
+    rentLink: "https://www.amazon.in/kindle-dbs/storefront",
+    coverImageUrl: "https://placehold.co/200x280/1A1206/D4AF37?text=🎬+Cinema",
+  },
+];
+
+export function getZubeenBooks(): ZubeenBook[] {
+  try {
+    const saved = localStorage.getItem(ZUBEEN_BOOKS_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved) as ZubeenBook[];
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {
+    /* ignore */
+  }
+  return DEFAULT_ZUBEEN_BOOKS;
+}
+
+export function saveZubeenBooks(books: ZubeenBook[]): void {
+  try {
+    localStorage.setItem(ZUBEEN_BOOKS_KEY, JSON.stringify(books));
+  } catch {
+    /* ignore */
+  }
+}
+
+// ---- Zubeen Garg Photos ----
+export interface ZubeenPhoto {
+  id: string;
+  url: string;
+  caption: string;
+}
+
+const ZUBEEN_PHOTOS_KEY = "zubeenPhotos";
+
+const DEFAULT_ZUBEEN_PHOTOS: ZubeenPhoto[] = [
+  {
+    id: "zp_1",
+    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Zubeen_Garg.jpg/400px-Zubeen_Garg.jpg",
+    caption: "Zubeen Garg at a live concert",
+  },
+  {
+    id: "zp_2",
+    url: "https://placehold.co/400x400/1A1206/D4AF37?text=🎤+Zubeen",
+    caption: "Performing at Bihu Festival",
+  },
+  {
+    id: "zp_3",
+    url: "https://placehold.co/400x400/0B0E14/D4AF37?text=🏆+Award",
+    caption: "Receiving National Award",
+  },
+  {
+    id: "zp_4",
+    url: "https://placehold.co/400x400/1A1206/B8860B?text=🎵+Studio",
+    caption: "In the recording studio",
+  },
+  {
+    id: "zp_5",
+    url: "https://placehold.co/400x400/0F0B00/D4AF37?text=🎬+Bollywood",
+    caption: "Bollywood journey",
+  },
+];
+
+export function getZubeenPhotos(): ZubeenPhoto[] {
+  try {
+    const saved = localStorage.getItem(ZUBEEN_PHOTOS_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved) as ZubeenPhoto[];
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {
+    /* ignore */
+  }
+  return DEFAULT_ZUBEEN_PHOTOS;
+}
+
+export function saveZubeenPhotos(photos: ZubeenPhoto[]): void {
+  try {
+    localStorage.setItem(ZUBEEN_PHOTOS_KEY, JSON.stringify(photos));
+  } catch {
+    /* ignore */
+  }
+}
+
+// ---- Zubeen Garg Achievements ----
+export interface ZubeenAchievement {
+  id: string;
+  title: string;
+  description: string;
+  year: string;
+  category: "Bollywood" | "Regional" | "Award" | "Other";
+}
+
+const ZUBEEN_ACHIEVEMENTS_KEY = "zubeenAchievements";
+
+const DEFAULT_ZUBEEN_ACHIEVEMENTS: ZubeenAchievement[] = [
+  {
+    id: "za_1",
+    title: "National Film Award Nomination",
+    description:
+      "Nominated for Best Playback Singer for the film 'Daman' (2001), marking his entry into national recognition.",
+    year: "2001",
+    category: "Award",
+  },
+  {
+    id: "za_2",
+    title: "Filmfare Award East — Best Singer",
+    description:
+      "Won the prestigious Filmfare Award (East) for his outstanding playback singing in Assamese cinema.",
+    year: "2004",
+    category: "Award",
+  },
+  {
+    id: "za_3",
+    title: "Bollywood Debut — 'Dil Dosti Etc'",
+    description:
+      "Successfully debuted as a Bollywood playback singer, lending his golden voice to Hindi film soundtracks.",
+    year: "2007",
+    category: "Bollywood",
+  },
+  {
+    id: "za_4",
+    title: "40,000+ Songs Recorded",
+    description:
+      "Created a world record by recording over 40,000 songs across Assamese, Hindi, Bengali, Bodo, and Nepali languages.",
+    year: "2020",
+    category: "Regional",
+  },
+  {
+    id: "za_5",
+    title: "Sangeet Natak Akademi Award",
+    description:
+      "Received the prestigious Sangeet Natak Akademi Award, India's highest recognition in performing arts.",
+    year: "2019",
+    category: "Award",
+  },
+  {
+    id: "za_6",
+    title: "Boro Academy Award",
+    description:
+      "Honored with the Boro Academy Award for his immense contributions to Bodo music and culture.",
+    year: "2015",
+    category: "Regional",
+  },
+  {
+    id: "za_7",
+    title: "Padma Shri Nominee",
+    description:
+      "Widely regarded and nominated for Padma Shri, India's fourth highest civilian honor, for his contributions to music.",
+    year: "2022",
+    category: "Award",
+  },
+  {
+    id: "za_8",
+    title: "Voice of North-East India",
+    description:
+      "Officially recognized as the 'Voice of Assam' and 'Voice of North-East India' by media and cultural organizations.",
+    year: "2010",
+    category: "Regional",
+  },
+];
+
+export function getZubeenAchievements(): ZubeenAchievement[] {
+  try {
+    const saved = localStorage.getItem(ZUBEEN_ACHIEVEMENTS_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved) as ZubeenAchievement[];
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {
+    /* ignore */
+  }
+  return DEFAULT_ZUBEEN_ACHIEVEMENTS;
+}
+
+export function saveZubeenAchievements(
+  achievements: ZubeenAchievement[],
+): void {
+  try {
+    localStorage.setItem(ZUBEEN_ACHIEVEMENTS_KEY, JSON.stringify(achievements));
+  } catch {
+    /* ignore */
+  }
+}

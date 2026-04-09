@@ -14,16 +14,33 @@ export class ExternalBlob {
     static fromBytes(blob: Uint8Array<ArrayBuffer>): ExternalBlob;
     withUploadProgress(onProgress: (percentage: number) => void): ExternalBlob;
 }
-export type Time = bigint;
-export interface ContactSubmission {
+export interface Product {
     id: bigint;
-    subject: string;
+    title: string;
+    inStock: boolean;
+    imageBlob?: ExternalBlob;
+    description: string;
+    specs: Array<string>;
+    category: ProductCategory;
+    price: bigint;
+}
+export type Time = bigint;
+export interface UserRegistrationData {
+    status: UserStatus;
+    country: string;
+    userId: string;
     name: string;
-    isRead: boolean;
+    createdAt: bigint;
+    whatsapp: string;
     email: string;
-    message: string;
-    timestamp: bigint;
+    district: string;
+    state: string;
+    adminUserId: string;
+    address: string;
+    adminPassword: string;
+    careOf: string;
     phone: string;
+    pincode: string;
 }
 export interface OrderItem {
     productTitle: string;
@@ -40,6 +57,18 @@ export interface DocumentCard {
     steps: Array<string>;
     category: DocumentCategory;
     requirements: Array<string>;
+}
+export interface UserRegistrationRequest {
+    country: string;
+    name: string;
+    whatsapp: string;
+    email: string;
+    district: string;
+    state: string;
+    address: string;
+    careOf: string;
+    phone: string;
+    pincode: string;
 }
 export interface Order {
     id: bigint;
@@ -58,6 +87,16 @@ export interface Order {
     customerEmail: string;
     addressStreet: string;
     addressPincode: string;
+}
+export interface ContactSubmission {
+    id: bigint;
+    subject: string;
+    name: string;
+    isRead: boolean;
+    email: string;
+    message: string;
+    timestamp: bigint;
+    phone: string;
 }
 export interface AppSettings {
     razorpayKeyId: string;
@@ -87,6 +126,24 @@ export interface SiteSettings {
     adminParagraph: string;
     adminAchievements: string;
 }
+export interface UserLoginProfile {
+    status: UserStatus;
+    userId: string;
+    name: string;
+    email: string;
+    phone: string;
+}
+export interface Song {
+    id: bigint;
+    movie: string;
+    title: string;
+    duration: string;
+    album: string;
+    year: bigint;
+    language: SongLanguage;
+    youtubeId: string;
+    style: SongStyle;
+}
 export interface Job {
     id: bigint;
     applicationDeadline: Time;
@@ -100,30 +157,9 @@ export interface Job {
     organization: string;
     location: string;
 }
-export interface Song {
-    id: bigint;
-    movie: string;
-    title: string;
-    duration: string;
-    album: string;
-    year: bigint;
-    language: SongLanguage;
-    youtubeId: string;
-    style: SongStyle;
-}
 export interface CartItem {
     productId: bigint;
     quantity: bigint;
-}
-export interface Product {
-    id: bigint;
-    title: string;
-    inStock: boolean;
-    imageBlob?: ExternalBlob;
-    description: string;
-    specs: Array<string>;
-    category: ProductCategory;
-    price: bigint;
 }
 export interface UserProfile {
     name: string;
@@ -180,6 +216,10 @@ export enum UserRole {
     user = "user",
     guest = "guest"
 }
+export enum UserStatus {
+    verified = "verified",
+    pending = "pending"
+}
 export interface backendInterface {
     addDocumentCard(docCard: DocumentCard): Promise<bigint>;
     addJob(job: Job): Promise<bigint>;
@@ -200,6 +240,7 @@ export interface backendInterface {
     getAllOrders(): Promise<Array<Order>>;
     getAllProducts(): Promise<Array<Product>>;
     getAllSongs(): Promise<Array<Song>>;
+    getAllUserRegistrations(): Promise<Array<UserRegistrationData>>;
     getAppSettings(): Promise<AppSettings | null>;
     getCallerUserProfile(): Promise<UserProfile | null>;
     getCallerUserRole(): Promise<UserRole>;
@@ -217,8 +258,22 @@ export interface backendInterface {
     getSongsByStyle(style: SongStyle): Promise<Array<Song>>;
     getUserProfile(user: Principal): Promise<UserProfile | null>;
     isCallerAdmin(): Promise<boolean>;
+    loginWithCredentials(adminUserId: string, adminPassword: string): Promise<{
+        __kind__: "ok";
+        ok: UserLoginProfile;
+    } | {
+        __kind__: "err";
+        err: string;
+    }>;
     markContactSubmissionRead(id: bigint): Promise<void>;
     placeOrder(order: Order): Promise<bigint>;
+    registerUserPublic(req: UserRegistrationRequest): Promise<{
+        __kind__: "ok";
+        ok: string;
+    } | {
+        __kind__: "err";
+        err: string;
+    }>;
     removeFromCart(productId: bigint): Promise<void>;
     saveAppSettings(settings: AppSettings): Promise<void>;
     saveCallerUserProfile(profile: UserProfile): Promise<void>;
@@ -229,4 +284,11 @@ export interface backendInterface {
     updateOrderStatus(orderId: bigint, status: OrderStatus, trackingId: string): Promise<void>;
     updateProduct(product: Product): Promise<void>;
     updateSong(song: Song): Promise<void>;
+    verifyAndSetCredentials(userId: string, newAdminUserId: string, newAdminPassword: string): Promise<{
+        __kind__: "ok";
+        ok: string;
+    } | {
+        __kind__: "err";
+        err: string;
+    }>;
 }

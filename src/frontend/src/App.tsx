@@ -16,10 +16,14 @@ import ITServices from "./components/ITServices";
 import JobsSection from "./components/JobsSection";
 import NextGenBanner from "./components/NextGenBanner";
 import StoreSection from "./components/StoreSection";
+import UserAuthModal from "./components/UserAuthModal";
 import { CartProvider } from "./contexts/CartContext";
+import { UserAuthProvider, useUserAuth } from "./contexts/UserAuthContext";
+import { WalletProvider, useWallet } from "./contexts/WalletContext";
 import AdminPanel from "./pages/AdminPanel";
 import FassaiRegistrationPage from "./pages/FassaiRegistrationPage";
 import UdyamRegistrationPage from "./pages/UdyamRegistrationPage";
+import UserWalletPage from "./pages/UserWalletPage";
 import ZubeenGargTribute from "./pages/ZubeenGargTribute";
 
 // Apply saved theme colors on load
@@ -44,6 +48,187 @@ function applyThemeColors() {
 }
 
 applyThemeColors();
+
+// ---- User Login/Register floating button ----
+function UserAuthButton() {
+  const { currentUser, isLoggedIn, logoutUser } = useUserAuth();
+  const { wallet } = useWallet();
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalTab, setModalTab] = useState<"login" | "signup">("login");
+  const [profileOpen, setProfileOpen] = useState(false);
+
+  const openLogin = () => {
+    setModalTab("login");
+    setModalOpen(true);
+  };
+
+  const walletBalance = wallet?.balance ?? 0;
+
+  return (
+    <>
+      {/* Floating button */}
+      <button
+        type="button"
+        data-ocid="header.user.auth.button"
+        onClick={() => {
+          if (isLoggedIn) {
+            setProfileOpen(true);
+          } else {
+            openLogin();
+          }
+        }}
+        className="fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold shadow-lg transition-all hover:scale-105"
+        style={{
+          background: "linear-gradient(135deg, #5f259f, #003087)",
+          color: "#fff",
+          boxShadow: "0 4px 20px rgba(95,37,159,0.4)",
+        }}
+      >
+        <span>{isLoggedIn ? "👤" : "🔑"}</span>
+        <span>
+          {isLoggedIn
+            ? `${currentUser?.name?.split(" ")[0] ?? "Account"} · ₹${walletBalance}`
+            : "Login"}
+        </span>
+      </button>
+
+      {/* New full-featured auth modal */}
+      <UserAuthModal
+        open={modalOpen && !isLoggedIn}
+        defaultTab={modalTab}
+        onClose={() => setModalOpen(false)}
+      />
+
+      {/* Profile dialog (shown when already logged in) */}
+      <Dialog open={profileOpen} onOpenChange={setProfileOpen}>
+        <DialogContent
+          className="max-w-md"
+          data-ocid="user.profile.dialog"
+          style={{
+            background: "#0d1b2e",
+            border: "1px solid rgba(95,37,159,0.5)",
+            color: "#fff",
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle style={{ color: "#00d4ff" }}>My Account</DialogTitle>
+          </DialogHeader>
+
+          <div className="py-4 space-y-4">
+            <div
+              className="flex items-center gap-4 p-4 rounded-xl"
+              style={{
+                background: "rgba(95,37,159,0.2)",
+                border: "1px solid rgba(95,37,159,0.4)",
+              }}
+            >
+              <div
+                className="w-12 h-12 rounded-full flex items-center justify-center text-2xl"
+                style={{
+                  background: "linear-gradient(135deg, #5f259f, #003087)",
+                }}
+              >
+                👤
+              </div>
+              <div className="min-w-0">
+                <p className="font-bold text-white truncate">
+                  {currentUser?.name}
+                </p>
+                <p className="text-xs truncate" style={{ color: "#8BA5BB" }}>
+                  {currentUser?.email}
+                </p>
+                <p className="text-xs" style={{ color: "#8BA5BB" }}>
+                  {currentUser?.phone}
+                </p>
+              </div>
+            </div>
+
+            {/* Wallet balance — clickable link to /wallet */}
+            <button
+              type="button"
+              data-ocid="user.wallet.balance.link"
+              className="flex items-center justify-between w-full p-4 rounded-xl text-left transition-all hover:brightness-110"
+              style={{
+                background: "rgba(0,212,255,0.08)",
+                border: "1px solid rgba(0,212,255,0.25)",
+              }}
+              onClick={() => {
+                setProfileOpen(false);
+                window.open("/wallet", "_blank");
+              }}
+            >
+              <div>
+                <p
+                  className="text-xs font-semibold"
+                  style={{ color: "#8BA5BB" }}
+                >
+                  💼 मेरा वॉलेट / My Wallet
+                </p>
+                <p className="text-xl font-bold" style={{ color: "#00d4ff" }}>
+                  ₹{walletBalance.toFixed(2)}
+                </p>
+                <p className="text-[10px] mt-0.5" style={{ color: "#4a5568" }}>
+                  Click to open wallet →
+                </p>
+              </div>
+              <span className="text-2xl">💳</span>
+            </button>
+
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                data-ocid="user.billhub.open.button"
+                onClick={() => {
+                  setProfileOpen(false);
+                  window.open("/documents", "_blank");
+                }}
+                className="py-2.5 rounded-xl text-sm font-semibold transition-all hover:brightness-110"
+                style={{
+                  background: "linear-gradient(135deg, #5f259f, #003087)",
+                  color: "#fff",
+                }}
+              >
+                💳 Bill Payment Hub
+              </button>
+              <button
+                type="button"
+                data-ocid="user.profile.ecommerce.button"
+                onClick={() => {
+                  setProfileOpen(false);
+                  window.open("/store", "_blank");
+                }}
+                className="py-2.5 rounded-xl text-sm font-semibold transition-all hover:brightness-110"
+                style={{
+                  background: "rgba(0,212,255,0.15)",
+                  color: "#00d4ff",
+                  border: "1px solid rgba(0,212,255,0.3)",
+                }}
+              >
+                🛒 E-Commerce
+              </button>
+            </div>
+            <button
+              type="button"
+              data-ocid="user.logout.button"
+              onClick={() => {
+                logoutUser();
+                setProfileOpen(false);
+              }}
+              className="w-full py-2.5 rounded-xl text-sm font-semibold transition-all hover:brightness-110"
+              style={{
+                background: "rgba(255,50,50,0.15)",
+                color: "#ff5555",
+                border: "1px solid rgba(255,50,50,0.3)",
+              }}
+            >
+              🚪 Logout / Sign Out
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
 
 function MainApp() {
   const [cartOpen, setCartOpen] = useState(false);
@@ -99,6 +284,7 @@ function MainApp() {
 
       <ChatBot />
       <CartPanel isOpen={cartOpen} onClose={() => setCartOpen(false)} />
+      <UserAuthButton />
     </div>
   );
 }
@@ -1344,31 +1530,38 @@ export default function App() {
   const isContact = path === "/contact";
   const isUdyam = path === "/udyam-registration";
   const isFassai = path === "/fassai-registration";
+  const isWallet = path === "/wallet";
 
   return (
-    <CartProvider>
-      <Toaster richColors position="top-right" />
-      {isAdmin ? (
-        <AdminPanel />
-      ) : isZubeen ? (
-        <ZubeenGargTribute />
-      ) : isStore ? (
-        <StorePage />
-      ) : isJobs ? (
-        <JobsPage />
-      ) : isDocs ? (
-        <DocumentsPage />
-      ) : isServices ? (
-        <ServicesPage />
-      ) : isContact ? (
-        <ContactPage />
-      ) : isUdyam ? (
-        <UdyamRegistrationPage />
-      ) : isFassai ? (
-        <FassaiRegistrationPage />
-      ) : (
-        <MainApp />
-      )}
-    </CartProvider>
+    <UserAuthProvider>
+      <WalletProvider>
+        <CartProvider>
+          <Toaster richColors position="top-right" />
+          {isAdmin ? (
+            <AdminPanel />
+          ) : isZubeen ? (
+            <ZubeenGargTribute />
+          ) : isStore ? (
+            <StorePage />
+          ) : isJobs ? (
+            <JobsPage />
+          ) : isDocs ? (
+            <DocumentsPage />
+          ) : isServices ? (
+            <ServicesPage />
+          ) : isContact ? (
+            <ContactPage />
+          ) : isUdyam ? (
+            <UdyamRegistrationPage />
+          ) : isFassai ? (
+            <FassaiRegistrationPage />
+          ) : isWallet ? (
+            <UserWalletPage />
+          ) : (
+            <MainApp />
+          )}
+        </CartProvider>
+      </WalletProvider>
+    </UserAuthProvider>
   );
 }

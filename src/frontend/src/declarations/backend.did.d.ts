@@ -152,14 +152,52 @@ export type SongStyle = { 'sad' : null } |
   { 'devotional' : null } |
   { 'classical' : null };
 export type Time = bigint;
+export interface UserLoginProfile {
+  'status' : UserStatus,
+  'userId' : string,
+  'name' : string,
+  'email' : string,
+  'phone' : string,
+}
 export interface UserProfile {
   'name' : string,
   'email' : string,
   'phone' : string,
 }
+export interface UserRegistrationData {
+  'status' : UserStatus,
+  'country' : string,
+  'userId' : string,
+  'name' : string,
+  'createdAt' : bigint,
+  'whatsapp' : string,
+  'email' : string,
+  'district' : string,
+  'state' : string,
+  'adminUserId' : string,
+  'address' : string,
+  'adminPassword' : string,
+  'careOf' : string,
+  'phone' : string,
+  'pincode' : string,
+}
+export interface UserRegistrationRequest {
+  'country' : string,
+  'name' : string,
+  'whatsapp' : string,
+  'email' : string,
+  'district' : string,
+  'state' : string,
+  'address' : string,
+  'careOf' : string,
+  'phone' : string,
+  'pincode' : string,
+}
 export type UserRole = { 'admin' : null } |
   { 'user' : null } |
   { 'guest' : null };
+export type UserStatus = { 'verified' : null } |
+  { 'pending' : null };
 export interface _CaffeineStorageCreateCertificateResult {
   'method' : string,
   'blob_hash' : string,
@@ -207,6 +245,7 @@ export interface _SERVICE {
   'getAllOrders' : ActorMethod<[], Array<Order>>,
   'getAllProducts' : ActorMethod<[], Array<Product>>,
   'getAllSongs' : ActorMethod<[], Array<Song>>,
+  'getAllUserRegistrations' : ActorMethod<[], Array<UserRegistrationData>>,
   'getAppSettings' : ActorMethod<[], [] | [AppSettings]>,
   'getCallerUserProfile' : ActorMethod<[], [] | [UserProfile]>,
   'getCallerUserRole' : ActorMethod<[], UserRole>,
@@ -227,8 +266,18 @@ export interface _SERVICE {
   'getSongsByStyle' : ActorMethod<[SongStyle], Array<Song>>,
   'getUserProfile' : ActorMethod<[Principal], [] | [UserProfile]>,
   'isCallerAdmin' : ActorMethod<[], boolean>,
+  'loginWithCredentials' : ActorMethod<
+    [string, string],
+    { 'ok' : UserLoginProfile } |
+      { 'err' : string }
+  >,
   'markContactSubmissionRead' : ActorMethod<[bigint], undefined>,
   'placeOrder' : ActorMethod<[Order], bigint>,
+  'registerUserPublic' : ActorMethod<
+    [UserRegistrationRequest],
+    { 'ok' : string } |
+      { 'err' : string }
+  >,
   'removeFromCart' : ActorMethod<[bigint], undefined>,
   'saveAppSettings' : ActorMethod<[AppSettings], undefined>,
   'saveCallerUserProfile' : ActorMethod<[UserProfile], undefined>,
@@ -239,6 +288,11 @@ export interface _SERVICE {
   'updateOrderStatus' : ActorMethod<[bigint, OrderStatus, string], undefined>,
   'updateProduct' : ActorMethod<[Product], undefined>,
   'updateSong' : ActorMethod<[Song], undefined>,
+  'verifyAndSetCredentials' : ActorMethod<
+    [string, string, string],
+    { 'ok' : string } |
+      { 'err' : string }
+  >,
 }
 export declare const idlService: IDL.ServiceClass;
 export declare const idlInitArgs: IDL.Type[];
